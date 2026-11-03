@@ -1,0 +1,9 @@
+# Managed by devhub. Commit this file; change it with `devhub pin <ref>` or `devhub update --latest`.
+repo: git@github.com:pjh5365/dev-agent-hub.git
+mode: latest
+ref: null
+resolved_sha: 9e7f74b937612ef4d42f012bf6baf409d57cd7ea
+platforms:
+- claude
+- codex
+last_sync: '2026-11-03T14:00:16+00:00'

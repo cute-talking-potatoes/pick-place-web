@@ -23,3 +23,14 @@ coverage/
 .vite/
 .eslintcache
 *.tsbuildinfo
+
+# >>> devhub generated (do not edit this block) >>>
+/CLAUDE.md
+/AGENTS.md
+/.mcp.json
+/.claude/
+/.codex/
+/.agents/
+/.devhub/generated.json
+/.devhub/devlog/
+# <<< devhub generated <<<
