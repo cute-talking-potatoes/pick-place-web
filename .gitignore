@@ -33,4 +33,6 @@ coverage/
 /.agents/
 /.devhub/generated.json
 /.devhub/devlog/
+/.devhub/backup/
+/.devhub/eval-cases/
 # <<< devhub generated <<<
