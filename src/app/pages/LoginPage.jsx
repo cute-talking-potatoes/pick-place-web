@@ -33,6 +33,7 @@ export function LoginPage() {
     if (submitting.current) return;
     setError('');
     const normalized = { ...values, userId: values.userId.trim().toLowerCase(), email: values.email.trim().toLowerCase(), nickname: values.nickname.trim() };
+    if (!/^[a-z0-9]+$/.test(normalized.userId)) { setError('아이디는 영문 소문자와 숫자만 입력해 주세요.'); return; }
     if (!isLogin) {
       if (normalized.password !== normalized.passwordConfirm) { setError('비밀번호 확인이 일치하지 않습니다.'); return; }
       if (!/[a-zA-Z]/.test(normalized.password) || !/[0-9]/.test(normalized.password)) { setError('비밀번호는 영문과 숫자를 모두 포함해 주세요.'); return; }
@@ -67,7 +68,7 @@ export function LoginPage() {
           <Button type="button" variant={!isLogin ? 'default' : 'outline'} className="flex-1" aria-pressed={!isLogin} disabled={pending} onClick={() => changeMode(false)}>회원가입</Button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4" aria-label={isLogin ? '로그인 폼' : '회원가입 폼'} aria-busy={pending}>
-          {field('userId', '아이디', 'text', { autoComplete: 'username', maxLength: 50, pattern: '[a-z0-9]+', title: '영문 소문자와 숫자만 입력해 주세요.' })}
+          {field('userId', '아이디', 'text', { autoComplete: 'username', autoCapitalize: 'none', maxLength: 50 })}
           {!isLogin && field('email', '이메일', 'email', { autoComplete: 'email' })}
           {!isLogin && field('nickname', '닉네임', 'text', { autoComplete: 'nickname', maxLength: 50 })}
           {field('password', '비밀번호', 'password', { autoComplete: isLogin ? 'current-password' : 'new-password', ...(!isLogin ? { minLength: 8, maxLength: 72 } : {}) })}
@@ -80,6 +81,9 @@ export function LoginPage() {
         </form>
         <p className="mt-6 text-center text-xs text-gray-500">소셜 로그인과 비밀번호 찾기는 준비 중이에요.</p>
       </div>
+      {!isLogin && <p className="mt-6 text-center text-xs text-gray-500">
+        계속 진행하면 이용약관 및 개인정보처리방침에 동의하는 것으로 간주됩니다.
+      </p>}
     </div>
   </div>;
 }
