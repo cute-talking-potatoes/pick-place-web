@@ -26,16 +26,16 @@ import { PP_COLORS } from "../utils/ppStyles";
 function SettingsPage() {
   const { logout } = useAuth();
   const navigate = useNavigate();
-  const [logoutError, setLogoutError] = useState("");
+  const [logoutError, setLogoutError] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const logoutPending = useRef(false);
   async function handleLogout() {
     if (logoutPending.current) return;
     logoutPending.current = true;
     setLoggingOut(true);
-    setLogoutError("");
+    setLogoutError(false);
     try { await logout(); navigate("/", { replace: true }); }
-    catch (error) { setLogoutError(error.message); }
+    catch { setLogoutError(true); }
     finally { logoutPending.current = false; setLoggingOut(false); }
   }
   const { theme, setTheme, locale, t } = useAppPreferences();
@@ -53,7 +53,7 @@ function SettingsPage() {
       <TopNav title={t("settings.title", "설정")} showBack />
 
       <div className="pt-14">
-        {logoutError && <p role="alert" className="px-4 pt-4 text-red-600">{logoutError}</p>}
+        {logoutError && <p role="alert" className="px-4 pt-4 text-red-600">{t("settings.logoutError", "로그아웃하지 못했습니다. 다시 시도해 주세요.")}</p>}
         <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
             <div className="p-4 border-b border-gray-100">
@@ -100,7 +100,7 @@ function SettingsPage() {
                   <LogOut className="w-5 h-5 text-red-500" />
                 </div>
                 <div className="text-left">
-                  <div className="font-medium text-red-600">{loggingOut ? "로그아웃 중…" : t("settings.logout", "로그아웃")}</div>
+                  <div className="font-medium text-red-600">{loggingOut ? t("settings.loggingOut", "로그아웃 중…") : t("settings.logout", "로그아웃")}</div>
                   <div className="text-sm text-gray-500">{t("settings.logoutDesc", "현재 계정에서 로그아웃합니다")}</div>
                 </div>
               </div>
