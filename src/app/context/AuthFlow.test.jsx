@@ -7,6 +7,8 @@ import { LoginPage, loginDestination } from '../pages/LoginPage';
 import { RequireAuth } from '../components/RequireAuth';
 import { apiRequest, resetCsrf } from '../api/client';
 const ok = (data) => new Response(JSON.stringify({ success: true, data }), { status: 200 });
+const modernContract = import.meta.env.VITE_AUTH_CONTRACT === 'camelCase';
+const signUpPath = modernContract ? '/api/auth/sign-up' : '/api/auth/signup';
 let currentUser;
 let loginFailure;
 let logoutFailure;
@@ -19,9 +21,9 @@ beforeEach(() => {
       if (loginFailure) return new Response(JSON.stringify({ message: '아이디 또는 비밀번호가 올바르지 않습니다.' }), { status: 401 });
       currentUser = { user_id: 'nayoung', nickname: '나영', onboardingCompleted: true }; return ok(currentUser);
     }
-    if (path === '/api/auth/signup') {
+    if (path === signUpPath) {
       const body = JSON.parse(options.body);
-      currentUser = { user_id: body.user_id, nickname: body.nickname, onboardingCompleted: false }; return ok(currentUser);
+      currentUser = { user_id: body.user_id ?? body.userId, nickname: body.nickname, onboardingCompleted: false }; return ok(currentUser);
     }
     if (path === '/api/auth/logout') {
       if (logoutFailure) throw new TypeError('offline');
@@ -46,12 +48,14 @@ function app(path = '/') {
 }
 it('보호 경로에서 로그인 후 원래 경로로 돌아간다', async () => {
   const user = userEvent.setup(); app('/spots');
-  await user.type(await screen.findByLabelText('아이디'), 'nayoung');
+  await user.type(await screen.findByLabelText('아이디'), ' Nayoung ');
   await user.type(screen.getByLabelText('비밀번호'), 'password1');
   await user.click(screen.getByRole('button', { name: '로그인하기' }));
   expect(await screen.findByRole('heading', { name: '보호 화면 나영' })).toBeInTheDocument();
   const call = fetch.mock.calls.find(([path]) => path === '/api/auth/login');
-  expect(JSON.parse(call[1].body)).toEqual({ user_id: 'nayoung', password: 'password1' });
+  expect(JSON.parse(call[1].body)).toEqual(modernContract
+    ? { userId: 'nayoung', password: 'password1' }
+    : { user_id: 'nayoung', password: 'password1' });
 });
 it('로그인 실패 메시지를 표시하고 이동하지 않는다', async () => {
   loginFailure = true; const user = userEvent.setup(); app();
@@ -64,14 +68,19 @@ it('로그인 실패 메시지를 표시하고 이동하지 않는다', async ()
 it('회원가입의 비밀번호 확인을 검증하고 성공 시 온보딩으로 이동한다', async () => {
   const user = userEvent.setup(); app();
   await user.click(await screen.findByRole('button', { name: '회원가입' }));
+  expect(screen.getByText(/이용약관 및 개인정보처리방침/)).toBeInTheDocument();
   for (const [label, value] of [['아이디', 'nayoung'], ['이메일', 'n@example.com'], ['닉네임', '나영'], ['비밀번호', 'password1'], ['비밀번호 확인', 'password2']]) await user.type(screen.getByLabelText(label), value);
   await user.click(screen.getByRole('button', { name: '가입하기' }));
   expect(screen.getByRole('alert')).toHaveTextContent('비밀번호 확인이 일치하지 않습니다.');
-  expect(fetch.mock.calls.some(([path]) => path === '/api/auth/signup')).toBe(false);
+  expect(fetch.mock.calls.some(([path]) => path === signUpPath)).toBe(false);
   await user.clear(screen.getByLabelText('비밀번호 확인'));
   await user.type(screen.getByLabelText('비밀번호 확인'), 'password1');
   await user.click(screen.getByRole('button', { name: '가입하기' }));
   expect(await screen.findByText('취향 설정 화면')).toBeInTheDocument();
+  const call = fetch.mock.calls.find(([path]) => path === signUpPath);
+  expect(JSON.parse(call[1].body)).toMatchObject(modernContract
+    ? { userId: 'nayoung', passwordConfirm: 'password1' }
+    : { user_id: 'nayoung', password_confirm: 'password1' });
 });
 it('세션을 복원하고 로그아웃 실패 시 유지하다 성공 후 해제한다', async () => {
   currentUser = { userId: 'nayoung', nickname: '나영', onboardingCompleted: true }; const user = userEvent.setup(); app('/spots');
