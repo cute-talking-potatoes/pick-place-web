@@ -36,7 +36,6 @@ export function LoginPage() {
     if (!/^[a-z0-9]+$/.test(normalized.userId)) { setError('아이디는 영문 소문자와 숫자만 입력해 주세요.'); return; }
     if (!isLogin) {
       if (normalized.password !== normalized.passwordConfirm) { setError('비밀번호 확인이 일치하지 않습니다.'); return; }
-      if (!/[a-zA-Z]/.test(normalized.password) || !/[0-9]/.test(normalized.password)) { setError('비밀번호는 영문과 숫자를 모두 포함해 주세요.'); return; }
       if (!normalized.nickname) { setError('닉네임을 입력해 주세요.'); return; }
     }
     submitting.current = true;
@@ -72,7 +71,7 @@ export function LoginPage() {
           {!isLogin && field('email', '이메일', 'email', { autoComplete: 'email' })}
           {!isLogin && field('nickname', '닉네임', 'text', { autoComplete: 'nickname', maxLength: 50 })}
           {field('password', '비밀번호', 'password', { autoComplete: isLogin ? 'current-password' : 'new-password', ...(!isLogin ? { minLength: 8, maxLength: 72 } : {}) })}
-          {!isLogin && <p className="text-xs text-gray-500">8~72자, 영문과 숫자를 포함해 주세요.</p>}
+          {!isLogin && <p className="text-xs text-gray-500">비밀번호는 8~72자로 입력해 주세요.</p>}
           {!isLogin && field('passwordConfirm', '비밀번호 확인', 'password', { autoComplete: 'new-password', minLength: 8, maxLength: 72 })}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           <Button type="submit" disabled={pending} className="w-full h-12" style={{ background: 'linear-gradient(90deg, #A5C89E 0%, #AEB877 100%)' }}>
