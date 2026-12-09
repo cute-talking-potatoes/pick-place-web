@@ -1,221 +1,155 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { TopNav } from "../components/TopNav";
-import { BottomNav } from "../components/BottomNav";
-import { Button } from "../components/ui/button";
-import { Badge } from "../components/ui/badge";
-import { mockSpots, mockPosts } from "../data/mockData";
-import {
-  MapPin,
-  Star,
-  Bookmark,
-  CheckCircle,
-  Navigation2,
-  Camera,
-  Clock,
-  Heart,
-  MessageCircle,
-  Share2
-} from "lucide-react";
-import { PP_COLORS, ppGradientStyle } from "../utils/ppStyles";
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { Camera, MapPin } from 'lucide-react';
+import { getPlaceDetail, getPlaceReviews } from '../api/placeDetail';
+import { TopNav } from '../components/TopNav';
+import { Button } from '../components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+
+function PlaceReviews({ placeId }) {
+  const [page, setPage] = useState(0);
+  const [retryKey, setRetryKey] = useState(0);
+  const requestKey = `${placeId}:${page}:${retryKey}`;
+  const [response, setResponse] = useState({ key: null, data: null, error: '' });
+
+  useEffect(() => {
+    let active = true;
+    getPlaceReviews(placeId, page).then((data) => {
+      if (active) setResponse({ key: requestKey, data, error: '' });
+    }).catch((failure) => {
+      if (active) setResponse({ key: requestKey, data: null, error: failure.message });
+    });
+    return () => { active = false; };
+  }, [placeId, page, requestKey]);
+
+  if (response.key !== requestKey) return <p role="status" className="py-10 text-center text-gray-600">리뷰를 불러오는 중이에요.</p>;
+  if (response.error) return <div className="py-10 text-center">
+    <p role="alert" className="text-red-600">{response.error}</p>
+    <Button type="button" variant="outline" className="mt-4" onClick={() => setRetryKey((key) => key + 1)}>다시 시도</Button>
+  </div>;
+
+  const reviews = response.data?.content || [];
+  if (reviews.length === 0) return <p className="py-10 text-center text-gray-600">등록된 리뷰가 없어요.</p>;
+
+  return <div className="space-y-4">
+    {reviews.map((review) => <article key={review.plReviewSrl} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-semibold text-gray-900">{review.nickname || '사용자'}</span>
+        {review.plReviewRating != null && <span className="text-[#6F8C67]">★ {review.plReviewRating}</span>}
+      </div>
+      <p className="mt-2 whitespace-pre-wrap text-gray-700">{review.plReviewCont}</p>
+      {review.plVisitedAt && <p className="mt-2 text-xs text-gray-500">방문 {String(review.plVisitedAt).slice(0, 10)}</p>}
+    </article>)}
+    {response.data.totalPages > 1 && <nav aria-label="리뷰 페이지" className="flex items-center justify-center gap-4 pt-2">
+      <Button type="button" variant="outline" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>이전</Button>
+      <span className="text-sm text-gray-600">{response.data.page + 1} / {response.data.totalPages}</span>
+      <Button type="button" variant="outline" disabled={!response.data.hasNext} onClick={() => setPage((value) => value + 1)}>다음</Button>
+    </nav>}
+  </div>;
+}
+
 function SpotDetailPage() {
   const { id } = useParams();
-  const spot = mockSpots.find((s) => s.id === id);
-  const [isBookmarked, setIsBookmarked] = useState(spot?.isBookmarked || false);
-  const [isVisited, setIsVisited] = useState(spot?.isVisited || false);
-  if (!spot) {
-    return <div>Spot not found</div>;
-  }
-  const relatedPosts = mockPosts.filter((p) => p.spotId === spot.id);
-  return <div className="min-h-screen bg-gray-50 pb-20 lg:pb-4">
-      <TopNav title="스팟 상세" showBack />
+  const [reloadKey, setReloadKey] = useState(0);
+  const validId = /^[1-9]\d*$/.test(id ?? '');
+  const requestKey = `${id}:${reloadKey}`;
+  const [view, setView] = useState({ key: null, status: 'loading', place: null, message: '' });
 
-      <div className="pt-14">
-        <div className="max-w-7xl mx-auto">
-          {
-    /* Hero Image */
-  }
-          <div className="relative h-80 lg:h-96">
-            <img
-    src={spot.images[0]}
-    alt={spot.name}
-    className="w-full h-full object-cover"
-  />
-            {isVisited && <Badge
-    className="absolute top-6 left-6 text-white backdrop-blur"
-    style={{ backgroundColor: PP_COLORS.olive }}
-  >
-                ✨ 방문 완료
-              </Badge>}
-          </div>
+  useEffect(() => {
+    if (!validId) return;
 
-          <div className="px-4 py-6 space-y-6">
-            {
-    /* Header */
-  }
-            <div>
-              <div className="flex items-start gap-3 mb-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">
-                      {spot.name}
-                    </h1>
-                    {isVisited && <CheckCircle className="w-6 h-6" fill={PP_COLORS.sage} style={{ color: "white" }} />}
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600 mb-3">
-                    <MapPin className="w-4 h-4" />
-                    <span>{spot.location.address}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                    <span className="font-medium text-lg">{spot.rating}</span>
-                    <span className="text-gray-500">({spot.reviewCount} 리뷰)</span>
-                  </div>
-                </div>
-              </div>
+    let active = true;
+    getPlaceDetail(id).then((place) => {
+      if (active) setView({ key: requestKey, status: 'ready', place, message: '' });
+    }).catch((error) => {
+      if (!active) return;
+      const notFound = error.code === 'ERR_PLACE_NOT_FOUND' || error.status === 404;
+      setView({
+        key: requestKey,
+        status: notFound ? 'not-found' : 'error',
+        place: null,
+        message: notFound ? '' : error.message,
+      });
+    });
+    return () => { active = false; };
+  }, [id, requestKey, validId]);
 
-              {
-    /* Actions */
-  }
-              <div className="flex gap-2">
-                <Button
-    variant="outline"
-    onClick={() => setIsBookmarked(!isBookmarked)}
-    className={isBookmarked ? "border-[#A5C89E]" : ""}
-    style={isBookmarked ? { color: PP_COLORS.sage } : {}}
-  >
-                  <Bookmark
-    className="w-4 h-4 mr-2"
-    fill={isBookmarked ? PP_COLORS.sage : "none"}
-  />
-                  {isBookmarked ? "\u{1F49A} \uBD81\uB9C8\uD06C\uB428" : "\uBD81\uB9C8\uD06C"}
-                </Button>
-                <Button
-    variant="outline"
-    onClick={() => setIsVisited(!isVisited)}
-    className={isVisited ? "border-[#A5C89E]" : ""}
-    style={isVisited ? { color: PP_COLORS.sage } : {}}
-  >
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  {isVisited ? "\u2728 \uBC29\uBB38 \uC644\uB8CC" : "\uBC29\uBB38 \uCCB4\uD06C"}
-                </Button>
-              </div>
-            </div>
+  const status = !validId ? 'not-found' : view.key === requestKey ? view.status : 'loading';
+  const place = view.key === requestKey ? view.place : null;
+  const message = view.key === requestKey ? view.message : '';
+  const photos = Array.isArray(place?.photos)
+    ? place.photos.filter((photo) => photo?.imageUrl)
+    : [];
+  const address = [place?.plAddr1, place?.plAddr2].filter(Boolean).join(' ');
 
-            {
-    /* Tags */
-  }
-            <div className="flex flex-wrap gap-2">
-              {spot.tags.map((tag) => <Badge key={tag} variant="secondary" className="text-sm">
-                  #{tag}
-                </Badge>)}
-            </div>
+  return <div className="min-h-screen bg-gray-50 pb-8">
+    <TopNav title="스팟 상세" showBack />
+    <main className="pt-14">
+      {status === 'loading' && <div role="status" className="mx-auto max-w-5xl px-4 py-20 text-center text-gray-600">장소 정보를 불러오는 중입니다.</div>}
 
-            {
-    /* Description */
-  }
-            <div className="bg-white rounded-2xl p-6 shadow-sm">
-              <h3 className="font-bold text-lg mb-3">📝 소개</h3>
-              <p className="text-gray-700 leading-relaxed">{spot.description}</p>
-            </div>
+      {status === 'not-found' && <div className="mx-auto max-w-5xl px-4 py-20 text-center">
+        <h1 className="text-xl font-semibold text-gray-900">장소를 찾을 수 없습니다.</h1>
+        <p className="mt-2 text-gray-600">삭제되었거나 주소가 올바르지 않은 장소입니다.</p>
+        <Button asChild className="mt-6"><Link to="/spots">스팟 목록으로</Link></Button>
+      </div>}
 
-            {
-    /* Best Time & Tips */
-  }
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-white rounded-2xl p-6 shadow-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <Clock className="w-5 h-5" style={{ color: PP_COLORS.sage }} />
-                  <h3 className="font-bold">⏰ 최적 시간</h3>
-                </div>
-                <p className="text-gray-700">{spot.bestTime.join(", ")}</p>
-              </div>
-              <div className="bg-white rounded-2xl p-6 shadow-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <Camera className="w-5 h-5" style={{ color: PP_COLORS.sage }} />
-                  <h3 className="font-bold">💡 촬영 팁</h3>
-                </div>
-                <p className="text-gray-700 text-sm">{spot.tips}</p>
-              </div>
-            </div>
+      {status === 'error' && <div role="alert" className="mx-auto max-w-5xl px-4 py-20 text-center">
+        <h1 className="text-xl font-semibold text-gray-900">장소 정보를 불러오지 못했습니다.</h1>
+        <p className="mt-2 text-gray-600">{message || '잠시 후 다시 시도해 주세요.'}</p>
+        <Button className="mt-6" onClick={() => setReloadKey((key) => key + 1)}>다시 시도</Button>
+      </div>}
 
-            {
-    /* Location & Navigation */
-  }
-            <div className="bg-white rounded-2xl p-6 shadow-sm">
-              <h3 className="font-bold text-lg mb-4">🗺️ 위치 정보</h3>
-              <div className="space-y-4">
-                <div className="h-48 bg-gray-100 rounded-xl flex items-center justify-center text-gray-500">
-                  지도 영역 (Kakao Map API)
-                </div>
-                <div className="flex items-center justify-between p-4 rounded-xl" style={{ backgroundColor: `${PP_COLORS.cream}40` }}>
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">현재 위치에서</div>
-                    <span className="font-medium">{spot.travelTime}</span>
-                  </div>
-                  <Button className="w-full sm:w-auto" style={ppGradientStyle}>
-                    <Navigation2 className="w-4 h-4 mr-2" />
-                    🚗 길찾기
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {
-    /* User Photos */
-  }
-            <div className="bg-white rounded-2xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-lg">📸 사용자 사진</h3>
-                <Link to={`/upload?source=spot&spotId=${spot.id}`}>
-                  <Button size="sm" style={{ backgroundColor: PP_COLORS.sage, color: "white" }}>
-                    <Camera className="w-4 h-4 mr-2" />
-                    사진 올리기
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {relatedPosts.slice(0, 6).map((post) => <Link key={post.id} to={`/post/${post.id}`}>
-                    <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 hover:opacity-90 transition-opacity relative group">
-                      <img
-    src={post.images[0]}
-    alt=""
-    className="w-full h-full object-cover"
-  />
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-3 text-white text-sm">
-                          <div className="flex items-center gap-1">
-                            <Heart className="w-4 h-4" />
-                            {post.likes}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <MessageCircle className="w-4 h-4" />
-                            {post.comments}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </Link>)}
-              </div>
-            </div>
-
-            {
-    /* Share */
-  }
-            <div className="flex gap-2">
-              <Button variant="outline" className="flex-1">
-                <Share2 className="w-4 h-4 mr-2" />
-                공유하기
-              </Button>
-            </div>
-          </div>
+      {status === 'ready' && place && <div className="mx-auto max-w-5xl">
+        <div className="h-64 bg-[#EEF5E8] sm:h-80 lg:h-96">
+          {photos.length > 0
+            ? <img src={photos[0].imageUrl} alt={`${place.plNm} 대표 사진`} className="h-full w-full object-cover" />
+            : <div className="flex h-full flex-col items-center justify-center gap-2 text-[#6F8C67]"><Camera className="h-10 w-10" aria-hidden="true" /><span>등록된 사진이 없습니다.</span></div>}
         </div>
-      </div>
 
-      <BottomNav />
-    </div>;
+        <div className="space-y-6 px-4 py-6">
+          <header>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{place.plNm}</h1>
+            {address && <p className="mt-2 flex items-start gap-2 text-gray-600"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{address}</span></p>}
+          </header>
+
+          <Tabs key={id} defaultValue="info">
+            <TabsList className="h-auto w-full bg-white p-1">
+              <TabsTrigger value="info" className="py-2.5">정보</TabsTrigger>
+              <TabsTrigger value="photos" className="py-2.5">사진{photos.length > 0 ? ` ${photos.length}` : ''}</TabsTrigger>
+              <TabsTrigger value="reviews" className="py-2.5">리뷰</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="info" className="mt-4 space-y-4">
+              <section className="rounded-2xl bg-white p-5 shadow-sm">
+                <h2 className="text-lg font-semibold text-gray-900">장소 소개</h2>
+                <p className="mt-3 whitespace-pre-wrap leading-relaxed text-gray-700">{place.plDesc || '등록된 소개가 없습니다.'}</p>
+              </section>
+              <section className="rounded-2xl bg-white p-5 shadow-sm">
+                <h2 className="text-lg font-semibold text-gray-900">위치 정보</h2>
+                <p className="mt-3 text-gray-700">{address || '등록된 주소가 없습니다.'}</p>
+                {place.plCd && <p className="mt-1 text-sm text-gray-500">우편번호 {place.plCd}</p>}
+                {Number.isFinite(place.plLat) && Number.isFinite(place.plLng) && <p className="mt-2 text-sm text-gray-500">위도 {place.plLat}, 경도 {place.plLng}</p>}
+              </section>
+            </TabsContent>
+
+            <TabsContent value="photos" className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+              {photos.length === 0
+                ? <p className="py-10 text-center text-gray-600">등록된 사진이 없습니다.</p>
+                : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {photos.map((photo) => <div key={photo.photoFileSrl} className="aspect-square overflow-hidden rounded-xl bg-gray-100">
+                    <img src={photo.imageUrl} alt={`${place.plNm} 사진`} className="h-full w-full object-cover" loading="lazy" />
+                  </div>)}
+                </div>}
+            </TabsContent>
+
+            <TabsContent value="reviews" className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+              <PlaceReviews placeId={id} />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>}
+    </main>
+  </div>;
 }
-export {
-  SpotDetailPage
-};
+
+export { SpotDetailPage };
