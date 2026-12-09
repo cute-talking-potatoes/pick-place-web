@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { AuthProvider } from '../context/AuthContext';
+import { RequireAuth } from '../components/RequireAuth';
+import { resetCsrf } from '../api/client';
+import { OnboardingPage } from './OnboardingPage';
+
+const ok = (data) => new Response(JSON.stringify({ success: true, data }), { status: 200 });
+let currentUser;
+let preferences;
+let loadFailure;
+let saveFailure;
+
+beforeEach(() => {
+  resetCsrf();
+  currentUser = { userId: 'nayoung', nickname: '나영', onboardingCompleted: false };
+  preferences = [
+    { category: 'BACKGROUND', value: '자연' },
+    { category: 'TIME_SLOT', value: '주간' },
+    { category: 'STYLE', value: '필름 느낌' },
+    { category: 'MOOD', value: '차분함' },
+  ];
+  loadFailure = false;
+  saveFailure = false;
+  vi.stubGlobal('fetch', vi.fn(async (path, options) => {
+    if (path === '/api/auth/me') return ok(currentUser);
+    if (path === '/api/auth/csrf') return ok({ headerName: 'X-CSRF-TOKEN', token: 'token' });
+    if (path === '/api/users/me/onboarding' && (!options?.method || options.method === 'GET')) {
+      return loadFailure ? new Response(JSON.stringify({ success: false, message: '불러오지 못했습니다.' }), { status: 500 })
+        : ok({ onboardingCompleted: currentUser.onboardingCompleted, preferences });
+    }
+    if (path === '/api/users/me/onboarding' && options.method === 'PUT') {
+      if (saveFailure) return new Response(JSON.stringify({ success: false, message: '저장하지 못했습니다.' }), { status: 500 });
+      preferences = JSON.parse(options.body).preferences;
+      currentUser = { ...currentUser, onboardingCompleted: true };
+      return ok({ onboardingCompleted: true, preferences });
+    }
+    return new Response(null, { status: 404 });
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function app(path = '/main') {
+  return render(<AuthProvider><MemoryRouter initialEntries={[path]}><Routes>
+    <Route path="/" element={<h1>로그인 화면</h1>} />
+    <Route element={<RequireAuth />}>
+      <Route path="/onboarding" element={<OnboardingPage />} />
+      <Route path="/main" element={<h1>메인 화면</h1>} />
+      <Route path="/profile" element={<h1>프로필 화면</h1>} />
+    </Route>
+  </Routes></MemoryRouter></AuthProvider>);
+}
+
+it('미완료 사용자를 온보딩으로 보내고 저장된 취향을 유지해 완료한다', async () => {
+  const user = userEvent.setup();
+  app();
+  expect(await screen.findByRole('heading', { name: '어떤 배경을 좋아하시나요?' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /자연/ })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(screen.getByRole('button', { name: /바다/ }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  expect(screen.getByRole('button', { name: /주간/ })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  expect(screen.getByRole('button', { name: '필름 느낌' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  expect(await screen.findByRole('heading', { name: '메인 화면' })).toBeInTheDocument();
+  const call = fetch.mock.calls.find(([path, options]) => path === '/api/users/me/onboarding' && options?.method === 'PUT');
+  expect(JSON.parse(call[1].body).preferences).toEqual([
+    { category: 'BACKGROUND', value: '자연' },
+    { category: 'BACKGROUND', value: '바다' },
+    { category: 'TIME_SLOT', value: '주간' },
+    { category: 'STYLE', value: '필름 느낌' },
+    { category: 'MOOD', value: '차분함' },
+  ]);
+});
+
+it('조회와 저장 실패를 보여주고 다시 시도할 수 있다', async () => {
+  loadFailure = true;
+  const user = userEvent.setup();
+  app('/onboarding');
+  expect(await screen.findByRole('alert')).toHaveTextContent('불러오지 못했습니다.');
+  loadFailure = false;
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('heading', { name: '어떤 배경을 좋아하시나요?' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  saveFailure = true;
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('저장하지 못했습니다.');
+  expect(screen.getByRole('heading', { name: '어떤 스타일을 선호하시나요?' })).toBeInTheDocument();
+  saveFailure = false;
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  await waitFor(() => expect(screen.getByRole('heading', { name: '메인 화면' })).toBeInTheDocument());
+});
+
+it('완료한 사용자가 프로필에서 취향을 다시 수정하면 프로필로 돌아간다', async () => {
+  currentUser = { ...currentUser, onboardingCompleted: true };
+  const user = userEvent.setup();
+  app('/onboarding?from=profile');
+  expect(await screen.findByRole('heading', { name: '어떤 배경을 좋아하시나요?' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  expect(await screen.findByRole('heading', { name: '프로필 화면' })).toBeInTheDocument();
+});
