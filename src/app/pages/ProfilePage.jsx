@@ -454,8 +454,8 @@ function OwnProfile() {
             <section className="bg-white rounded-2xl shadow-sm p-6">
               <h2 className="font-bold text-lg mb-4">내 메뉴</h2>
               <nav aria-label="프로필 메뉴" className="grid gap-2 sm:grid-cols-2">
-                <Link to="/spots?tab=visited" className="rounded-xl border p-4 hover:bg-gray-50">📍 방문 기록</Link>
-                <Link to="/spots?tab=bookmarks" className="rounded-xl border p-4 hover:bg-gray-50">💚 북마크</Link>
+                <Link to="/visited" className="rounded-xl border p-4 hover:bg-gray-50">📍 방문 기록</Link>
+                <Link to="/bookmarks" className="rounded-xl border p-4 hover:bg-gray-50">💚 북마크</Link>
                 <Link to="/chat" className="rounded-xl border p-4 hover:bg-gray-50">💬 채팅</Link>
                 <Link to="/settings" className="rounded-xl border p-4 hover:bg-gray-50">⚙️ 설정</Link>
               </nav>
