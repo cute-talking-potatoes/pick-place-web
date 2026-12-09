@@ -11,9 +11,10 @@ export function AuthStatus() {
   </main>;
 }
 export function RequireAuth() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const location = useLocation();
   if (status === 'loading' || status === 'error') return <AuthStatus />;
   if (status !== 'authenticated') return <Navigate to="/" replace state={{ from: location.pathname + location.search + location.hash }} />;
+  if (user?.onboardingCompleted === false && location.pathname !== '/onboarding') return <Navigate to="/onboarding" replace />;
   return <Outlet />;
 }

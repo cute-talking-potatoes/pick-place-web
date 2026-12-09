@@ -1,11 +1,12 @@
 import { Link, useParams } from "react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BottomNav } from "../components/BottomNav";
 import { TopNav } from "../components/TopNav";
 import { Button } from "../components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
 import { Badge } from "../components/ui/badge";
-import { mockUser, mockSpots, mockPosts } from "../data/mockData";
+import { mockSpots, mockPosts } from "../data/mockData";
+import { getProfile } from "../api/userProfile";
 import {
   Camera,
   Grid3x3,
@@ -129,9 +130,7 @@ function ProfilePage() {
   const friendProfile = id ? mockFriendProfiles[id] : null;
   const friendPosts = id ? mockPosts.filter((post) => post.userId === id) : [];
   const [activeFriendSection, setActiveFriendSection] = useState("photos");
-  const [activeOwnSection, setActiveOwnSection] = useState("photos");
   const [friendSpotViewMode, setFriendSpotViewMode] = useState("list");
-  const [ownSpotViewMode, setOwnSpotViewMode] = useState("list");
   const [friendRelationship, setFriendRelationship] = useState(defaultFriendRelationship);
   const relationship = id ? friendRelationship[id] || "none" : "none";
   const friendVisitedSpots = id && friendProfile ? mockSpots.filter((spot) => (friendProfile.visitedSpotIds || []).includes(spot.id)) : [];
@@ -359,234 +358,115 @@ function ProfilePage() {
         <BottomNav />
       </div>;
   }
-  const visitedCount = mockSpots.filter((s) => s.isVisited).length;
-  const bookmarkCount = mockSpots.filter((s) => s.isBookmarked).length;
-  const myPosts = mockPosts.filter((post) => post.userId === mockUser.id);
-  const myVisitedSpots = mockSpots.filter((spot) => spot.isVisited);
-  const myBookmarkedSpots = mockSpots.filter((spot) => spot.isBookmarked);
-  return <div className="min-h-screen bg-gray-50 pb-20 lg:pb-4">
-      <TopNav title="✨ 내 정보" showSettings />
+  return <OwnProfile />;
+}
 
-      <div className="pt-14">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          {
-    /* Profile Header */
+const transportLabels = {
+  WALK: "도보",
+  PUBLIC_TRANSIT: "대중교통",
+  CAR: "자동차",
+  BICYCLE: "자전거",
+};
+const preferenceLabels = {
+  BACKGROUND: "배경",
+  TIME_SLOT: "시간대",
+  STYLE: "사진 스타일",
+  MOOD: "오늘의 기분",
+};
+
+function OwnProfile() {
+  const [profile, setProfile] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getProfile().then((data) => {
+      if (active) setProfile(data);
+    }).catch((failure) => {
+      if (active) setError(failure.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [refresh]);
+
+  function retry() {
+    setError("");
+    setLoading(true);
+    setRefresh((value) => value + 1);
   }
-          <div className="bg-white rounded-2xl shadow-sm p-6 mb-4">
-            <div className="flex items-start gap-4 mb-6">
-              <Avatar className="w-20 h-20 ring-4 ring-[#D8E983]/30">
-                <AvatarImage src={mockUser.avatar} />
-                <AvatarFallback>{mockUser.name[0]}</AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <h2 className="text-xl font-bold text-gray-900 mb-1">
-                  {mockUser.name} 👋
-                </h2>
-                <p className="text-gray-600 mb-3">{mockUser.bio}</p>
-                <Link to="/profile/edit">
-                  <Button size="sm" variant="outline">
-                    ✏️ 프로필 수정
-                  </Button>
-                </Link>
-                <div className="grid grid-cols-2 gap-2 mt-3 w-full max-w-sm">
-                  <Link to="/friends" className="w-full">
-                    <Button
-      size="sm"
-      className="w-full"
-      style={{ backgroundColor: PP_COLORS.sage, color: "white" }}
-    >
-                      친구 목록
-                    </Button>
-                  </Link>
-                  <Link to="/chat" className="w-full">
-                    <Button
-      size="sm"
-      className="w-full"
-      style={{ backgroundColor: `${PP_COLORS.lime}40`, color: PP_COLORS.olive }}
-    >
-                      채팅
-                    </Button>
-                  </Link>
+
+  return <div className="min-h-screen bg-gray-50 pb-20 lg:pb-4">
+    <TopNav title="✨ 내 정보" />
+    <main className="pt-14">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
+        {loading ? <p role="status" className="bg-white rounded-2xl p-6 text-gray-600">프로필을 불러오는 중이에요.</p>
+          : error ? <div className="bg-white rounded-2xl p-6">
+            <p role="alert" className="mb-4 text-red-600">{error}</p>
+            <Button type="button" variant="outline" onClick={retry}>다시 시도</Button>
+          </div> : profile && <>
+            <section className="bg-white rounded-2xl shadow-sm p-6">
+              <div className="flex items-center gap-4">
+                <Avatar className="w-20 h-20 ring-4 ring-[#D8E983]/30">
+                  <AvatarFallback className="text-2xl font-semibold text-[#6F8C67] bg-[#EEF5E8]">
+                    {profile.nickname?.[0] || "👤"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold text-gray-900">{profile.nickname}</h1>
+                  <p className="text-sm text-gray-500 break-all">{profile.email}</p>
+                  <p className="text-xs text-gray-500 mt-1">@{profile.userId}</p>
                 </div>
               </div>
-            </div>
+              <Button asChild size="sm" variant="outline" className="mt-5">
+                <Link to="/profile/edit">프로필 수정</Link>
+              </Button>
+            </section>
 
-            {
-    /* Stats */
-  }
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-gray-100">
-              <button
-                type="button"
-                onClick={() => setActiveOwnSection((prev) => prev === "visited" ? null : "visited")}
-                className={`text-center rounded-lg p-3 transition-colors ${activeOwnSection === "visited" ? "bg-[#EEF5E8] dark:bg-[#243226]" : "hover:bg-gray-50 dark:hover:bg-gray-800"}`}
-              >
-                  <div className="text-2xl font-bold text-gray-900 mb-1">
-                    {visitedCount}
-                  </div>
-                  <div className="text-sm text-gray-600">📍 방문</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveOwnSection((prev) => prev === "bookmarks" ? null : "bookmarks")}
-                className={`text-center rounded-lg p-3 transition-colors ${activeOwnSection === "bookmarks" ? "bg-[#EEF5E8] dark:bg-[#243226]" : "hover:bg-gray-50 dark:hover:bg-gray-800"}`}
-              >
-                  <div className="text-2xl font-bold text-gray-900 mb-1">
-                    {bookmarkCount}
-                  </div>
-                  <div className="text-sm text-gray-600">💚 북마크</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveOwnSection((prev) => prev === "photos" ? null : "photos")}
-                className={`text-center rounded-lg p-3 transition-colors ${activeOwnSection === "photos" ? "bg-[#EEF5E8] dark:bg-[#243226]" : "hover:bg-gray-50 dark:hover:bg-gray-800"}`}
-              >
-                <div className="text-2xl font-bold text-gray-900 mb-1">
-                  {myPosts.length}
-                </div>
-                <div className="text-sm text-gray-600">📸 사진</div>
-              </button>
-            </div>
-          </div>
-
-          {
-    /* Preferences */
-  }
-          <div className="bg-white rounded-2xl shadow-sm p-6 mb-4">
-            <h3 className="font-bold text-lg mb-4">💫 내 취향</h3>
-            <div className="flex flex-wrap gap-2">
-              {mockUser.preferences.map((pref) => <Badge
-    key={pref}
-    variant="secondary"
-    className="text-sm"
-    style={{
-      backgroundColor: `${PP_COLORS.lime}40`,
-      color: PP_COLORS.olive
-    }}
-  >
-                  {pref}
+            <section className="bg-white rounded-2xl shadow-sm p-6">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <h2 className="font-bold text-lg">💫 내 취향</h2>
+                <Link to="/onboarding?from=profile" className="text-sm font-medium text-[#6F8C67]">수정하기</Link>
+              </div>
+              {profile.preferences?.length ? <div className="flex flex-wrap gap-2">
+                {profile.preferences.map((preference) => <Badge key={`${preference.category}:${preference.value}`}
+                  variant="secondary" className="text-sm bg-[#D8E983]/30 text-[#6F8C67]">
+                  {preferenceLabels[preference.category] || preference.category} · {preference.value}
                 </Badge>)}
-              <Link to="/onboarding?from=profile">
-                <Button size="sm" variant="ghost" style={{ color: PP_COLORS.sage }}>
-                  수정하기
-                </Button>
-              </Link>
-            </div>
-          </div>
+              </div> : <p className="text-sm text-gray-500">설정된 취향이 없어요.</p>}
+            </section>
 
-          {
-    /* My Photos */
-  }
-          <div className="bg-white rounded-2xl shadow-sm p-6 mb-4">
-            <div className="flex items-center justify-between mb-4 gap-3">
-              <h3 className="font-bold text-lg">
-                {activeOwnSection === "visited" && "📍 방문한 스팟"}
-                {activeOwnSection === "bookmarks" && "💚 북마크"}
-                {activeOwnSection === "photos" && "📸 내 사진"}
-                {!activeOwnSection && "활동 보기"}
-              </h3>
-              {(activeOwnSection === "visited" || activeOwnSection === "bookmarks") && <div className="flex items-center gap-1">
-                  <Button
-    size="icon"
-    variant={ownSpotViewMode === "list" ? "default" : "outline"}
-    onClick={() => setOwnSpotViewMode("list")}
-    aria-label="리스트형 보기"
-    className="h-8 w-8"
-  >
-                    <List className="w-4 h-4" />
-                  </Button>
-                  <Button
-    size="icon"
-    variant={ownSpotViewMode === "card" ? "default" : "outline"}
-    onClick={() => setOwnSpotViewMode("card")}
-    aria-label="카드형 보기"
-    className="h-8 w-8"
-  >
-                    <Grid3x3 className="w-4 h-4" />
-                  </Button>
-                </div>}
-            </div>
-            {!activeOwnSection ? <div className="text-center py-8 bg-gray-50 rounded-xl">
-                <p className="text-sm text-gray-600">위의 방문/북마크/사진을 선택해 주세요.</p>
-              </div> : activeOwnSection === "visited" ? myVisitedSpots.length === 0 ? <div className="text-center py-8 bg-gray-50 rounded-xl">
-                <p className="text-sm text-gray-600">방문한 스팟이 없습니다.</p>
-              </div> : ownSpotViewMode === "list" ? <div className="space-y-2">
-                {myVisitedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                    <div className="rounded-xl border border-gray-100 p-3 hover:bg-gray-50 transition-colors">
-                      <p className="font-medium text-gray-900">{spot.name}</p>
-                      <p className="text-xs text-gray-500 mt-1">{spot.location.address}</p>
-                    </div>
-                  </Link>)}
-              </div> : <div className="grid grid-cols-3 gap-3">
-                {myVisitedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                    <div className="rounded-xl border border-gray-100 overflow-hidden hover:shadow-sm transition-shadow">
-                      <div className="h-28 bg-gray-100">
-                        <img src={spot.images[0]} alt={spot.name} className="w-full h-full object-cover" />
-                      </div>
-                      <div className="p-3">
-                        <p className="font-medium text-gray-900 line-clamp-1">{spot.name}</p>
-                        <p className="text-xs text-gray-500 mt-1 line-clamp-1">{spot.location.address}</p>
-                      </div>
-                    </div>
-                  </Link>)}
-              </div> : activeOwnSection === "bookmarks" ? myBookmarkedSpots.length === 0 ? <div className="text-center py-8 bg-gray-50 rounded-xl">
-                <p className="text-sm text-gray-600">북마크한 스팟이 없습니다.</p>
-              </div> : ownSpotViewMode === "list" ? <div className="space-y-2">
-                {myBookmarkedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                    <div className="rounded-xl border border-gray-100 p-3 hover:bg-gray-50 transition-colors">
-                      <p className="font-medium text-gray-900">{spot.name}</p>
-                      <p className="text-xs text-gray-500 mt-1">{spot.location.address}</p>
-                    </div>
-                  </Link>)}
-              </div> : <div className="grid grid-cols-3 gap-3">
-                {myBookmarkedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                    <div className="rounded-xl border border-gray-100 overflow-hidden hover:shadow-sm transition-shadow">
-                      <div className="h-28 bg-gray-100">
-                        <img src={spot.images[0]} alt={spot.name} className="w-full h-full object-cover" />
-                      </div>
-                      <div className="p-3">
-                        <p className="font-medium text-gray-900 line-clamp-1">{spot.name}</p>
-                        <p className="text-xs text-gray-500 mt-1 line-clamp-1">{spot.location.address}</p>
-                      </div>
-                    </div>
-                  </Link>)}
-              </div> : myPosts.length === 0 ? <div className="text-center py-8 bg-gray-50 rounded-xl">
-                <Camera className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p className="text-sm text-gray-600">아직 공개된 사진이 없습니다.</p>
-              </div> : <div className="grid grid-cols-3 gap-1">
-                {myPosts.map((post) => <Link key={post.id} to={`/post/${post.id}`}>
-                    <div className="aspect-square relative group cursor-pointer overflow-hidden rounded-md">
-                      <img
-    src={post.images[0]}
-    alt={`${post.userName}의 게시글 사진`}
-    className="w-full h-full object-cover transition-transform group-hover:scale-105"
-  />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 text-white">
-                        <div className="flex items-center gap-1 text-xs">
-                          <Heart className="w-4 h-4" fill="white" />
-                          <span className="font-medium">{post.likes}</span>
-                        </div>
-                        <div className="flex items-center gap-1 text-xs">
-                          <MessageCircle className="w-4 h-4" fill="white" />
-                          <span className="font-medium">{post.comments}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </Link>)}
-              </div>}
-          </div>
+            <section className="bg-white rounded-2xl shadow-sm p-6">
+              <h2 className="font-bold text-lg mb-4">📍 내 출발지</h2>
+              <dl className="grid gap-3 text-sm">
+                <div className="flex gap-3"><dt className="text-gray-500 w-24 shrink-0">출발지</dt>
+                  <dd className="text-gray-900">{profile.startPoint || "설정되지 않았어요"}</dd></div>
+                {profile.startCode && <div className="flex gap-3"><dt className="text-gray-500 w-24 shrink-0">우편번호</dt><dd>{profile.startCode}</dd></div>}
+                <div className="flex gap-3"><dt className="text-gray-500 w-24 shrink-0">교통수단</dt>
+                  <dd>{transportLabels[profile.preferredTransport] || "설정되지 않았어요"}</dd></div>
+                {profile.latitude != null && profile.longitude != null && <div className="flex gap-3"><dt className="text-gray-500 w-24 shrink-0">위치 좌표</dt>
+                  <dd>{profile.latitude}, {profile.longitude}</dd></div>}
+              </dl>
+            </section>
 
-          {
-    /* Version */
-  }
-          <p className="text-center text-sm text-gray-500">
-            픽플 v1.0.0 💚
-          </p>
-        </div>
+            <section className="bg-white rounded-2xl shadow-sm p-6">
+              <h2 className="font-bold text-lg mb-4">내 메뉴</h2>
+              <nav aria-label="프로필 메뉴" className="grid gap-2 sm:grid-cols-2">
+                <Link to="/visited" className="rounded-xl border p-4 hover:bg-gray-50">📍 방문 기록</Link>
+                <Link to="/bookmarks" className="rounded-xl border p-4 hover:bg-gray-50">💚 북마크</Link>
+                <Link to="/chat" className="rounded-xl border p-4 hover:bg-gray-50">💬 채팅</Link>
+                <Link to="/settings" className="rounded-xl border p-4 hover:bg-gray-50">⚙️ 설정</Link>
+              </nav>
+            </section>
+          </>}
       </div>
-
-      <BottomNav />
-    </div>;
+    </main>
+    <BottomNav />
+  </div>;
 }
+
 export {
   ProfilePage
 };

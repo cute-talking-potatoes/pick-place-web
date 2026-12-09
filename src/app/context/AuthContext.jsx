@@ -34,12 +34,17 @@ export function AuthProvider({ children }) {
     await auth.logout();
     setState({ user: null, status: 'anonymous', error: null });
   }
+  function updateUser(patch) {
+    setState((current) => current.status === 'authenticated'
+      ? { ...current, user: { ...current.user, ...patch } }
+      : current);
+  }
   return <AuthContext.Provider value={{ ...state, restore: () => {
     setState({ user: null, status: 'loading', error: null });
     return restore();
   },
     login: (values) => authenticate(auth.login, values),
-    signUp: (values) => authenticate(auth.signUp, values), logout }}>
+    signUp: (values) => authenticate(auth.signUp, values), logout, updateUser }}>
     {children}
   </AuthContext.Provider>;
 }
