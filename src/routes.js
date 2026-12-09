@@ -1,3 +1,4 @@
+import { RequireAuth } from "./app/components/RequireAuth";
 import { createBrowserRouter } from "react-router";
 import { LoginPage } from "./app/pages/LoginPage";
 import { OnboardingPage } from "./app/pages/OnboardingPage";
@@ -33,6 +34,7 @@ import { FriendsPage } from "./app/pages/FriendsPage";
 
 export const router = createBrowserRouter([
   { path: "/", Component: LoginPage },
+  { Component: RequireAuth, children: [
   { path: "/onboarding", Component: OnboardingPage },
   { path: "/main", Component: MainMapPage },
   { path: "/spots", Component: SpotsListPage },
@@ -65,4 +67,5 @@ export const router = createBrowserRouter([
   { path: "/meetup/:id/manage", Component: ManageMeetupPage },
   { path: "/meetups", Component: MeetupsPage },
   { path: "/friends", Component: FriendsPage },
+  ] },
 ]);

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { TopNav } from "../components/TopNav";
 import { Switch } from "../components/ui/switch";
 import { Label } from "../components/ui/label";
@@ -20,9 +20,24 @@ import {
   Mail,
   Smartphone
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { PP_COLORS } from "../utils/ppStyles";
 
 function SettingsPage() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const [logoutError, setLogoutError] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logoutPending = useRef(false);
+  async function handleLogout() {
+    if (logoutPending.current) return;
+    logoutPending.current = true;
+    setLoggingOut(true);
+    setLogoutError(false);
+    try { await logout(); navigate("/", { replace: true }); }
+    catch { setLogoutError(true); }
+    finally { logoutPending.current = false; setLoggingOut(false); }
+  }
   const { theme, setTheme, locale, t } = useAppPreferences();
   const [notifications, setNotifications] = useState({
     likes: true,
@@ -38,6 +53,7 @@ function SettingsPage() {
       <TopNav title={t("settings.title", "설정")} showBack />
 
       <div className="pt-14">
+        {logoutError && <p role="alert" className="px-4 pt-4 text-red-600">{t("settings.logoutError", "로그아웃하지 못했습니다. 다시 시도해 주세요.")}</p>}
         <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
             <div className="p-4 border-b border-gray-100">
@@ -76,14 +92,15 @@ function SettingsPage() {
 
             <button
               className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors border-t border-gray-100"
-              onClick={() => alert("로그아웃되었습니다.")}
+              onClick={handleLogout}
+              disabled={loggingOut}
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center bg-red-50">
                   <LogOut className="w-5 h-5 text-red-500" />
                 </div>
                 <div className="text-left">
-                  <div className="font-medium text-red-600">{t("settings.logout", "로그아웃")}</div>
+                  <div className="font-medium text-red-600">{loggingOut ? t("settings.loggingOut", "로그아웃 중…") : t("settings.logout", "로그아웃")}</div>
                   <div className="text-sm text-gray-500">{t("settings.logoutDesc", "현재 계정에서 로그아웃합니다")}</div>
                 </div>
               </div>
