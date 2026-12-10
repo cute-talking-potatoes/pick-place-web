@@ -16,6 +16,7 @@ const detail = {
   plCd: '07228',
   plLat: 37.5,
   plLng: 127,
+  tags: [{ category: 'BACKGROUND', value: '자연' }, { category: 'STYLE', value: '감성' }],
   photos: [{ photoFileSrl: 11, imageUrl: '/api/place/photos/11' }],
 };
 
@@ -41,6 +42,7 @@ it('장소 상세 정보와 등록 사진을 표시하고 리뷰를 API에서 �
   renderDetail();
   expect(await screen.findByRole('heading', { name: '한강 공원' })).toBeInTheDocument();
   expect(screen.getByText('강변 촬영 장소')).toBeInTheDocument();
+  expect(screen.getByLabelText('장소 태그')).toHaveTextContent('자연감성');
   expect(screen.getAllByText('서울 영등포구')).toHaveLength(2);
   expect(screen.queryByText('촬영 팁')).not.toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: '사진 1' }));

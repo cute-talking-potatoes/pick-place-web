@@ -123,6 +123,10 @@ function SpotDetailPage() {
               <section className="rounded-2xl bg-white p-5 shadow-sm">
                 <h2 className="text-lg font-semibold text-gray-900">장소 소개</h2>
                 <p className="mt-3 whitespace-pre-wrap leading-relaxed text-gray-700">{place.plDesc || '등록된 소개가 없습니다.'}</p>
+                {place.tags?.length > 0 && <div className="mt-4 flex flex-wrap gap-2" aria-label="장소 태그">
+                  {place.tags.map((tag) => <span key={`${tag.category}:${tag.value}`}
+                    className="rounded-full bg-[#EEF5E8] px-3 py-1 text-sm text-[#53764C]">{tag.value}</span>)}
+                </div>}
               </section>
               <section className="rounded-2xl bg-white p-5 shadow-sm">
                 <h2 className="text-lg font-semibold text-gray-900">위치 정보</h2>
