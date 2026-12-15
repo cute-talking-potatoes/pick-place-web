@@ -124,3 +124,15 @@ it('저장 중에는 취향 선택을 변경할 수 없다', async () => {
   releaseSave();
   expect(await screen.findByRole('heading', { name: '메인 화면' })).toBeInTheDocument();
 });
+
+it('불러온 사용자 지정 취향은 선택을 해제해도 다시 선택할 수 있다', async () => {
+  preferences.push({ category: 'BACKGROUND', value: '숨은 정원' });
+  const user = userEvent.setup();
+  app('/onboarding');
+  const customOption = await screen.findByRole('button', { name: '숨은 정원' });
+  expect(customOption).toHaveAttribute('aria-pressed', 'true');
+  await user.click(customOption);
+  expect(customOption).toHaveAttribute('aria-pressed', 'false');
+  await user.click(customOption);
+  expect(customOption).toHaveAttribute('aria-pressed', 'true');
+});

@@ -33,6 +33,7 @@ export function OnboardingPage() {
   const fromProfile = searchParams.get('from') === 'profile';
   const [stepIndex, setStepIndex] = useState(0);
   const [selected, setSelected] = useState(emptySelection);
+  const [restoredOptions, setRestoredOptions] = useState(emptySelection);
   const [mood, setMood] = useState([]);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [status, setStatus] = useState('loading');
@@ -46,6 +47,7 @@ export function OnboardingPage() {
       if (!active) return;
       const initial = splitPreferences(data.preferences || []);
       setSelected(initial.selected);
+      setRestoredOptions(initial.selected);
       setMood(initial.mood);
       setStatus('ready');
     }).catch((failure) => {
@@ -104,7 +106,7 @@ export function OnboardingPage() {
   const chosen = selected[currentStep.category];
   const availableOptions = [
     ...currentStep.options,
-    ...chosen.filter((value) => !currentStep.options.some((option) => option.label === value))
+    ...restoredOptions[currentStep.category].filter((value) => !currentStep.options.some((option) => option.label === value))
       .map((value) => ({ id: value, label: value })),
   ];
 
