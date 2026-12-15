@@ -115,6 +115,9 @@ function SpotDetailPage() {
           <header>
             <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{place.plNm}</h1>
             {address && <p className="mt-2 flex items-start gap-2 text-gray-600"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{address}</span></p>}
+            <Button asChild className="mt-4 bg-[#6F8C67] hover:bg-[#5e7957]">
+              <Link to={`/upload?source=server-spot&spotId=${place.plSrl}`}>사진 올리기</Link>
+            </Button>
           </header>
 
           <Tabs key={id} defaultValue="info">

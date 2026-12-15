@@ -21,6 +21,7 @@ function UploadPage() {
   const spotIdFromQuery = searchParams.get("spotId");
   const postIdFromQuery = searchParams.get("postId");
   const isSpotUploadFlow = source === "spot";
+  const isServerSpotUploadFlow = source === "server-spot";
   const editingPost = useMemo(() => {
     if (!postIdFromQuery) return null;
     return mockPosts.find((post) => post.id === postIdFromQuery) || null;
@@ -109,6 +110,22 @@ function UploadPage() {
     });
   };
   const safePreviewIndex = selectedImages.length > 0 ? Math.min(previewIndex, selectedImages.length - 1) : 0;
+
+  if (isServerSpotUploadFlow) {
+    const returnPath = /^[1-9]\d*$/.test(spotIdFromQuery ?? "") ? `/spot/${spotIdFromQuery}` : "/spots";
+    return <div className="min-h-screen bg-gray-50 pb-20 lg:pb-4">
+      <TopNav title="📸 사진 업로드" showBack />
+      <main className="mx-auto max-w-2xl px-4 pt-24 text-center">
+        <div className="rounded-2xl bg-white p-8 shadow-sm">
+          <Upload className="mx-auto mb-4 h-10 w-10 text-[#6F8C67]" aria-hidden="true" />
+          <h1 className="text-xl font-bold text-gray-900">이 장소의 사진 업로드는 준비 중이에요.</h1>
+          <p className="mt-3 text-sm text-gray-600">아직 실제 장소에 사진을 등록할 수 없습니다.</p>
+          <Button asChild className="mt-6" style={ppGradientStyle}><Link to={returnPath}>장소로 돌아가기</Link></Button>
+        </div>
+      </main>
+      <BottomNav />
+    </div>;
+  }
 
   if (isSpotUploadFlow) {
     if (isInvalidSpotFlow) {
