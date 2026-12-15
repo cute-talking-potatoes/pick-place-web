@@ -133,7 +133,7 @@ export function OnboardingPage() {
         <div className={stepIndex === 1 ? 'grid grid-cols-2 gap-6' : 'grid grid-cols-2 sm:grid-cols-3 gap-4'}>
           {availableOptions.map((option) => {
             const active = chosen.includes(option.label);
-            return <button key={option.id} type="button" aria-pressed={active}
+            return <button key={option.id} type="button" aria-pressed={active} disabled={saving}
               onClick={() => toggle(currentStep.category, option.label)}
               className={`p-6 rounded-2xl border-2 transition-all ${active ? 'border-[#A5C89E] bg-[#A5C89E]/10 shadow-md' : 'border-gray-200 bg-white hover:border-gray-300'}`}>
               {option.icon && <div className={stepIndex === 1 ? 'text-6xl mb-3' : 'text-4xl mb-2'}>{option.icon}</div>}

@@ -12,6 +12,7 @@ let currentUser;
 let preferences;
 let loadFailure;
 let saveFailure;
+let saveGate;
 
 beforeEach(() => {
   resetCsrf();
@@ -24,6 +25,7 @@ beforeEach(() => {
   ];
   loadFailure = false;
   saveFailure = false;
+  saveGate = null;
   vi.stubGlobal('fetch', vi.fn(async (path, options) => {
     if (path === '/api/auth/me') return ok(currentUser);
     if (path === '/api/auth/csrf') return ok({ headerName: 'X-CSRF-TOKEN', token: 'token' });
@@ -32,6 +34,7 @@ beforeEach(() => {
         : ok({ onboardingCompleted: currentUser.onboardingCompleted, preferences });
     }
     if (path === '/api/users/me/onboarding' && options.method === 'PUT') {
+      if (saveGate) await saveGate;
       if (saveFailure) return new Response(JSON.stringify({ success: false, message: '저장하지 못했습니다.' }), { status: 500 });
       preferences = JSON.parse(options.body).preferences;
       currentUser = { ...currentUser, onboardingCompleted: true };
@@ -103,4 +106,21 @@ it('완료한 사용자가 프로필에서 취향을 다시 수정하면 프로�
   await user.click(screen.getByRole('button', { name: '다음' }));
   await user.click(screen.getByRole('button', { name: '완료' }));
   expect(await screen.findByRole('heading', { name: '프로필 화면' })).toBeInTheDocument();
+});
+
+it('저장 중에는 취향 선택을 변경할 수 없다', async () => {
+  const user = userEvent.setup();
+  let releaseSave;
+  saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  app('/onboarding');
+  await screen.findByRole('heading', { name: '어떤 배경을 좋아하시나요?' });
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  const selectedOption = screen.getByRole('button', { name: '필름 느낌' });
+  expect(selectedOption).toBeDisabled();
+  await user.click(selectedOption);
+  expect(selectedOption).toHaveAttribute('aria-pressed', 'true');
+  releaseSave();
+  expect(await screen.findByRole('heading', { name: '메인 화면' })).toBeInTheDocument();
 });
