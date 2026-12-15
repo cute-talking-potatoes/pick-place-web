@@ -51,6 +51,7 @@ it('내 프로필에 서버 회원 정보만 표시하고 방문·북마크 메�
   expect(screen.getByText('배경 · 자연')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '📍 방문 기록' })).toHaveAttribute('href', '/visited');
   expect(screen.getByRole('link', { name: '💚 북마크' })).toHaveAttribute('href', '/bookmarks');
+  expect(screen.getByRole('link', { name: '👥 친구' })).toHaveAttribute('href', '/friends');
   expect(screen.queryByText('김포토')).not.toBeInTheDocument();
   expect(screen.queryByText('📸 내 사진')).not.toBeInTheDocument();
 });
