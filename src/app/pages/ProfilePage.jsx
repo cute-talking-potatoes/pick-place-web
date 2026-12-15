@@ -281,6 +281,8 @@ function ProfilePage() {
                     </Button>
                   </div>}
               </div>
+              {(activeFriendSection === "visited" || activeFriendSection === "bookmarks") &&
+                <p className="mb-4 text-xs text-gray-500">표시된 장소는 예시입니다.</p>}
               {!activeFriendSection ? <div className="text-center py-8 bg-gray-50 rounded-xl">
                   <p className="text-sm text-gray-600">위의 방문/북마크/사진을 선택해 주세요.</p>
                 </div> : !friendProfile.visibility?.[activeFriendSection] ? <div className="text-center py-8 bg-gray-50 rounded-xl">
@@ -289,15 +291,15 @@ function ProfilePage() {
                 </div> : activeFriendSection === "visited" ? friendVisitedSpots.length === 0 ? <div className="text-center py-8 bg-gray-50 rounded-xl">
                   <p className="text-sm text-gray-600">공개된 방문 스팟이 없습니다.</p>
                 </div> : friendSpotViewMode === "list" ? <div className="space-y-2">
-                  {friendVisitedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                      <div className="rounded-xl border border-gray-100 p-3 hover:bg-gray-50 transition-colors">
+                  {friendVisitedSpots.map((spot) => <div key={spot.id}>
+                      <div className="rounded-xl border border-gray-100 p-3">
                         <p className="font-medium text-gray-900">{spot.name}</p>
                         <p className="text-xs text-gray-500 mt-1">{spot.location.address}</p>
                       </div>
-                    </Link>)}
+                    </div>)}
                 </div> : <div className="grid grid-cols-3 gap-3">
-                  {friendVisitedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                      <div className="rounded-xl border border-gray-100 overflow-hidden hover:shadow-sm transition-shadow">
+                  {friendVisitedSpots.map((spot) => <div key={spot.id}>
+                      <div className="rounded-xl border border-gray-100 overflow-hidden">
                         <div className="h-28 bg-gray-100">
                           <img src={spot.images[0]} alt={spot.name} className="w-full h-full object-cover" />
                         </div>
@@ -306,19 +308,19 @@ function ProfilePage() {
                           <p className="text-xs text-gray-500 mt-1 line-clamp-1">{spot.location.address}</p>
                         </div>
                       </div>
-                    </Link>)}
+                    </div>)}
                 </div> : activeFriendSection === "bookmarks" ? friendBookmarkedSpots.length === 0 ? <div className="text-center py-8 bg-gray-50 rounded-xl">
                   <p className="text-sm text-gray-600">공개된 북마크가 없습니다.</p>
                 </div> : friendSpotViewMode === "list" ? <div className="space-y-2">
-                  {friendBookmarkedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                      <div className="rounded-xl border border-gray-100 p-3 hover:bg-gray-50 transition-colors">
+                  {friendBookmarkedSpots.map((spot) => <div key={spot.id}>
+                      <div className="rounded-xl border border-gray-100 p-3">
                         <p className="font-medium text-gray-900">{spot.name}</p>
                         <p className="text-xs text-gray-500 mt-1">{spot.location.address}</p>
                       </div>
-                    </Link>)}
+                    </div>)}
                 </div> : <div className="grid grid-cols-3 gap-3">
-                  {friendBookmarkedSpots.map((spot) => <Link key={spot.id} to={`/spot/${spot.id}`}>
-                      <div className="rounded-xl border border-gray-100 overflow-hidden hover:shadow-sm transition-shadow">
+                  {friendBookmarkedSpots.map((spot) => <div key={spot.id}>
+                      <div className="rounded-xl border border-gray-100 overflow-hidden">
                         <div className="h-28 bg-gray-100">
                           <img src={spot.images[0]} alt={spot.name} className="w-full h-full object-cover" />
                         </div>
@@ -327,7 +329,7 @@ function ProfilePage() {
                           <p className="text-xs text-gray-500 mt-1 line-clamp-1">{spot.location.address}</p>
                         </div>
                       </div>
-                    </Link>)}
+                    </div>)}
                 </div> : friendPosts.length === 0 ? <div className="text-center py-8 bg-gray-50 rounded-xl">
                   <Camera className="w-10 h-10 text-gray-300 mx-auto mb-2" />
                   <p className="text-sm text-gray-600">아직 공개된 사진이 없습니다.</p>

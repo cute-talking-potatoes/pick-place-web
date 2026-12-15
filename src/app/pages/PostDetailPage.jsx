@@ -53,13 +53,9 @@ function PostDetailPage() {
               </Avatar>
               <div>
                 <div className="font-medium text-gray-900">{post.userName}</div>
-                <Link
-    to={`/spot/${post.spotId}`}
-    className="text-sm hover:underline"
-    style={{ color: PP_COLORS.sage }}
-  >
+                <span className="text-sm" style={{ color: PP_COLORS.sage }}>
                   📍 {post.spotName}
-                </Link>
+                </span>
               </div>
             </div>
             <Button variant="ghost" size="icon">

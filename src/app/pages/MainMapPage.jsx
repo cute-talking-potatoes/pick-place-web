@@ -94,10 +94,10 @@ function MainMapPage() {
       {/* Current Location Recommendations */}
       <div className="bg-white border-b border-gray-200 px-4 py-4">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-base font-bold text-gray-900 mb-1">📍 현재 위치 기반 장소 추천</h2>
-          <p className="text-sm text-gray-600 mb-3">지금 위치에서 가깝고 사진 찍기 좋은 스팟을 먼저 추천해드려요.</p>
+          <h2 className="text-base font-bold text-gray-900 mb-1">📍 지도 예시 스팟</h2>
+          <p className="text-sm text-gray-600 mb-3">예시 장소를 지도에서 살펴보세요. 실제 등록된 장소는 스팟 목록에서 확인할 수 있어요.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {locationRecommendedSpots.map((recommendedSpot) => <Link key={recommendedSpot.id} to={`/spot/${recommendedSpot.id}`}>
+            {locationRecommendedSpots.map((recommendedSpot) => <button key={recommendedSpot.id} type="button" onClick={() => setSelectedSpot(recommendedSpot.id)} className="text-left">
                 <div className="rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3 hover:bg-white hover:shadow-sm transition-all">
                   <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{recommendedSpot.name}</h3>
                   <p className="text-xs text-gray-600 mb-2 line-clamp-1">{recommendedSpot.description}</p>
@@ -106,7 +106,7 @@ function MainMapPage() {
                     <span>{recommendedSpot.location.region} · 약 {recommendedSpot.distance}km</span>
                   </div>
                 </div>
-              </Link>)}
+              </button>)}
           </div>
         </div>
       </div>
@@ -270,11 +270,10 @@ function MainMapPage() {
                     </Badge>)}
                 </div>
 
-                <Link to={`/spot/${spot.id}`}>
-                  <Button className="w-full" style={ppGradientStyle}>
-                    📸 자세히 보기
-                  </Button>
-                </Link>
+                <p className="mb-3 text-sm text-gray-500">지도에 표시된 장소는 예시입니다.</p>
+                <Button asChild className="w-full" style={ppGradientStyle}>
+                  <Link to="/spots">등록된 스팟 목록 보기</Link>
+                </Button>
               </div>
             </div>
           </motion.div>}
