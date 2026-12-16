@@ -104,3 +104,15 @@ it('취향 추천은 실제 일치 태그만 보여주고 미설정 상태를 �
   await user.click(screen.getByRole('tab', { name: '취향 추천' }));
   expect(await screen.findByRole('link', { name: '취향 설정하기' })).toHaveAttribute('href', '/onboarding?from=profile');
 });
+
+it('저장된 URL의 페이지가 범위를 벗어나면 검색 조건을 유지한 채 마지막 페이지로 돌아간다', async () => {
+  getPlaceList.mockResolvedValueOnce({
+    items: [], page: 5, size: 20, totalElements: 1, totalPages: 1, hasNext: false,
+  });
+  renderList('/spots?keyword=공원&sort=NAME&page=5');
+  expect(await screen.findByRole('heading', { name: '한강 공원' })).toBeInTheDocument();
+  expect(getPlaceList).toHaveBeenCalledTimes(2);
+  expect(getPlaceList).toHaveBeenLastCalledWith({
+    keyword: '공원', region: '', sort: 'NAME', page: 0, ...emptyFilters,
+  });
+});

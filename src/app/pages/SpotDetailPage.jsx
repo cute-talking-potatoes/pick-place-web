@@ -15,7 +15,12 @@ function PlaceReviews({ placeId }) {
   useEffect(() => {
     let active = true;
     getPlaceReviews(placeId, page).then((data) => {
-      if (active) setResponse({ key: requestKey, data, error: '' });
+      if (!active) return;
+      if (Number.isInteger(data?.totalPages) && page > Math.max(0, data.totalPages - 1)) {
+        setPage(Math.max(0, data.totalPages - 1));
+        return;
+      }
+      setResponse({ key: requestKey, data, error: '' });
     }).catch((failure) => {
       if (active) setResponse({ key: requestKey, data: null, error: failure.message });
     });

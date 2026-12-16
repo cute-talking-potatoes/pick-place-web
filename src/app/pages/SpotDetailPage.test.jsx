@@ -68,3 +68,18 @@ it('상세 조회 오류 후 다시 시도할 수 있다', async () => {
   await waitFor(() => expect(getPlaceDetail).toHaveBeenCalledTimes(2));
   expect(await screen.findByRole('heading', { name: '한강 공원' })).toBeInTheDocument();
 });
+
+it('리뷰가 줄어 현재 페이지가 없어지면 남아 있는 마지막 페이지를 다시 조회한다', async () => {
+  const user = userEvent.setup();
+  const review = { plReviewSrl: 5, nickname: '리뷰어', plReviewCont: '남아 있는 리뷰' };
+  getPlaceReviews
+    .mockResolvedValueOnce({ content: [review], page: 0, totalPages: 2, hasNext: true })
+    .mockResolvedValueOnce({ content: [], page: 1, totalPages: 1, hasNext: false })
+    .mockResolvedValueOnce({ content: [review], page: 0, totalPages: 1, hasNext: false });
+  renderDetail();
+  await screen.findByRole('heading', { name: '한강 공원' });
+  await user.click(screen.getByRole('tab', { name: '리뷰' }));
+  await user.click(await screen.findByRole('button', { name: '다음' }));
+  expect(await screen.findByText('남아 있는 리뷰')).toBeInTheDocument();
+  expect(getPlaceReviews.mock.calls).toEqual([['7', 0], ['7', 1], ['7', 0]]);
+});

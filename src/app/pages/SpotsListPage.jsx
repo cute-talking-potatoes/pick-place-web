@@ -74,12 +74,24 @@ export function SpotsListPage() {
     if (tab !== 'all') return;
     let active = true;
     getPlaceList({ keyword, region, sort, page, ...JSON.parse(filterKey) }).then((data) => {
-      if (active) setResponse({ key: requestKey, result: data, error: '' });
+      if (!active) return;
+      // A saved URL can point past the end when matching places are removed.
+      if (Number.isInteger(data?.totalPages) && page > Math.max(0, data.totalPages - 1)) {
+        const lastPage = Math.max(0, data.totalPages - 1);
+        setParams((current) => {
+          const next = new URLSearchParams(current);
+          if (lastPage === 0) next.delete('page');
+          else next.set('page', String(lastPage));
+          return next;
+        }, { replace: true });
+        return;
+      }
+      setResponse({ key: requestKey, result: data, error: '' });
     }).catch((failure) => {
       if (active) setResponse({ key: requestKey, result: null, error: failure.message });
     });
     return () => { active = false; };
-  }, [tab, keyword, region, sort, page, filterKey, requestKey]);
+  }, [tab, keyword, region, sort, page, filterKey, requestKey, setParams]);
 
   useEffect(() => {
     if (tab !== 'recommended') return;
