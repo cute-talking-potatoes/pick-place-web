@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { TopNav } from '../components/TopNav';
 import { Button } from '../components/ui/button';
@@ -33,6 +33,13 @@ function EditProfilePage() {
   const [pending, setPending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const submitting = useRef(false);
+  const mounted = useRef(false);
+
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -105,13 +112,14 @@ function EditProfilePage() {
         longitude: longitude ? Number(longitude) : null,
         preferences: profile.preferences,
       });
+      if (!mounted.current) return;
       updateUser({ nickname: saved.nickname });
       navigate('/profile');
     } catch (failure) {
-      setSaveError(failure.message);
+      if (mounted.current) setSaveError(failure.message);
     } finally {
       submitting.current = false;
-      setPending(false);
+      if (mounted.current) setPending(false);
     }
   }
 

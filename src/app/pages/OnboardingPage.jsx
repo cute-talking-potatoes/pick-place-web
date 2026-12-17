@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -40,6 +40,13 @@ export function OnboardingPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
+  const mounted = useRef(false);
+
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -86,13 +93,14 @@ export function OnboardingPage() {
     try {
       const saved = await saveOnboarding([...preferences, ...mood]);
       if (saved.onboardingCompleted !== true) throw new Error('취향 설정 완료 상태를 확인하지 못했습니다.');
+      if (!mounted.current) return;
       updateUser({ onboardingCompleted: true });
       navigate(fromProfile ? '/profile' : '/main', { replace: true });
     } catch (failure) {
-      setError(failure.message);
+      if (mounted.current) setError(failure.message);
     } finally {
       submitting.current = false;
-      setSaving(false);
+      if (mounted.current) setSaving(false);
     }
   }
 

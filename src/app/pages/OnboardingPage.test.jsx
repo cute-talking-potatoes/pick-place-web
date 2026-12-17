@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from '../context/AuthContext';
 import { RequireAuth } from '../components/RequireAuth';
 import { resetCsrf } from '../api/client';
@@ -46,7 +46,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function app(path = '/main') {
-  return render(<AuthProvider><MemoryRouter initialEntries={[path]}><Routes>
+  return render(<AuthProvider><MemoryRouter initialEntries={[path]}><Link to="/elsewhere">다른 화면으로</Link><Routes>
+    <Route path="/elsewhere" element={<h1>다른 화면</h1>} />
     <Route path="/" element={<h1>로그인 화면</h1>} />
     <Route element={<RequireAuth />}>
       <Route path="/onboarding" element={<OnboardingPage />} />
@@ -135,4 +136,21 @@ it('불러온 사용자 지정 취향은 선택을 해제해도 다시 선택할
   expect(customOption).toHaveAttribute('aria-pressed', 'false');
   await user.click(customOption);
   expect(customOption).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('온보딩 저장 응답이 늦게 도착해도 이미 떠난 화면으로 되돌리지 않는다', async () => {
+  const user = userEvent.setup();
+  let releaseSave;
+  saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  app('/onboarding');
+  await screen.findByRole('heading', { name: '어떤 배경을 좋아하시나요?' });
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  await waitFor(() => expect(fetch.mock.calls.some(([path, options]) =>
+    path === '/api/users/me/onboarding' && options?.method === 'PUT')).toBe(true));
+  await user.click(screen.getByRole('link', { name: '다른 화면으로' }));
+  await act(async () => { releaseSave(); });
+  expect(currentUser.onboardingCompleted).toBe(true);
+  expect(screen.getByRole('heading', { name: '다른 화면' })).toBeInTheDocument();
 });

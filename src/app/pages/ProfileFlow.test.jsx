@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { ProfilePage } from './ProfilePage';
 import { EditProfilePage } from './EditProfilePage';
 import { getProfile, saveProfile } from '../api/userProfile';
@@ -36,7 +36,8 @@ beforeEach(() => {
 });
 
 function renderPage(path) {
-  return render(<MemoryRouter initialEntries={[path]}><Routes>
+  return render(<MemoryRouter initialEntries={[path]}><Link to="/elsewhere">다른 화면으로</Link><Routes>
+    <Route path="/elsewhere" element={<h1>다른 화면</h1>} />
     <Route path="/profile" element={<ProfilePage />} />
     <Route path="/profile/edit" element={<EditProfilePage />} />
   </Routes></MemoryRouter>);
@@ -109,4 +110,18 @@ it('프로필 조회 실패 시 다시 시도할 수 있다', async () => {
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('heading', { name: '나영' })).toBeInTheDocument();
   expect(getProfile).toHaveBeenCalledTimes(2);
+});
+
+it('프로필 저장 응답이 늦게 도착해도 이미 떠난 화면으로 되돌리지 않는다', async () => {
+  const user = userEvent.setup();
+  let releaseSave;
+  saveProfile.mockReturnValueOnce(new Promise((resolve) => { releaseSave = resolve; }));
+  renderPage('/profile/edit');
+  await screen.findByRole('form', { name: '프로필 수정 폼' });
+  await user.click(screen.getByRole('button', { name: '저장하기' }));
+  expect(saveProfile).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('link', { name: '다른 화면으로' }));
+  await act(async () => { releaseSave(profile); });
+  expect(screen.getByRole('heading', { name: '다른 화면' })).toBeInTheDocument();
+  expect(updateUser).not.toHaveBeenCalled();
 });
