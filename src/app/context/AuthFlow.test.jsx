@@ -7,7 +7,7 @@ import { LoginPage, loginDestination } from '../pages/LoginPage';
 import { RequireAuth } from '../components/RequireAuth';
 import { apiRequest, resetCsrf } from '../api/client';
 const ok = (data) => new Response(JSON.stringify({ success: true, data }), { status: 200 });
-const modernContract = import.meta.env.VITE_AUTH_CONTRACT === 'camelCase';
+const modernContract = import.meta.env.VITE_AUTH_CONTRACT !== 'legacy';
 const signUpPath = modernContract ? '/api/auth/sign-up' : '/api/auth/signup';
 let currentUser;
 let loginFailure;
