@@ -17,7 +17,7 @@ const detail = {
   plLat: 37.5,
   plLng: 127,
   tags: [{ category: 'BACKGROUND', value: '자연' }, { category: 'STYLE', value: '감성' }],
-  photos: [{ photoFileSrl: 11, imageUrl: '/api/place/photos/11' }],
+  photos: [{ photoFileSrl: 11, imageUrl: '/api/places/7/photos/11' }],
 };
 
 beforeEach(() => {
@@ -53,8 +53,8 @@ it('장소 상세 정보와 등록 사진을 표시하고 리뷰를 API에서 �
   expect(getPlaceReviews).toHaveBeenCalledWith('7', 0);
 });
 
-it('기존 API의 장소 없음 코드와 404를 목록 이동 안내로 처리한다', async () => {
-  getPlaceDetail.mockRejectedValue({ code: 'ERR_PLACE_NOT_FOUND', status: 400 });
+it('장소 상세 404를 목록 이동 안내로 처리한다', async () => {
+  getPlaceDetail.mockRejectedValue({ status: 404 });
   renderDetail();
   expect(await screen.findByRole('heading', { name: '장소를 찾을 수 없습니다.' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '스팟 목록으로' })).toHaveAttribute('href', '/spots');

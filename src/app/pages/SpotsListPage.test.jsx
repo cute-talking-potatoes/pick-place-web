@@ -15,7 +15,7 @@ const place = {
   plDesc: '강변 풍경을 찍기 좋은 곳',
   plAddr1: '서울 영등포구',
   plAddr2: null,
-  coverImageUrl: '/api/place/photos/11',
+  coverImageUrl: '/api/places/7/photos/11',
 };
 
 beforeEach(() => {
