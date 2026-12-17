@@ -220,7 +220,7 @@ export function SpotsListPage() {
               </div> : recommendation.result?.reason === 'NO_PREFERENCES' ? <div className="rounded-2xl bg-white p-8 text-center">
                 <h3 className="font-semibold text-gray-900">아직 설정한 취향이 없어요.</h3>
                 <p className="mt-2 text-sm text-gray-600">좋아하는 배경과 사진 스타일을 선택하면 맞는 장소를 찾을 수 있어요.</p>
-                <Button asChild className="mt-5 bg-[#6F8C67] hover:bg-[#5e7957]"><Link to="/onboarding?from=profile">취향 설정하기</Link></Button>
+                <Button asChild className="mt-5 bg-[#6F8C67] hover:bg-[#5e7957]"><Link to="/onboarding?from=spots">취향 설정하기</Link></Button>
               </div> : recommendation.result?.items?.length === 0 ? <div className="rounded-2xl bg-white p-8 text-center">
                 <h3 className="font-semibold text-gray-900">일치하는 장소가 아직 없어요.</h3>
                 <p className="mt-2 text-sm text-gray-600">취향 태그가 등록된 장소가 늘어나면 이곳에 표시돼요.</p>

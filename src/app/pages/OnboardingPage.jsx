@@ -30,7 +30,7 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { updateUser } = useAuth();
-  const fromProfile = searchParams.get('from') === 'profile';
+  const from = searchParams.get('from');
   const [stepIndex, setStepIndex] = useState(0);
   const [selected, setSelected] = useState(emptySelection);
   const [restoredOptions, setRestoredOptions] = useState(emptySelection);
@@ -95,7 +95,8 @@ export function OnboardingPage() {
       if (saved.onboardingCompleted !== true) throw new Error('취향 설정 완료 상태를 확인하지 못했습니다.');
       if (!mounted.current) return;
       updateUser({ onboardingCompleted: true });
-      navigate(fromProfile ? '/profile' : '/main', { replace: true });
+      const destination = from === 'spots' ? '/spots?tab=recommended' : from === 'profile' ? '/profile' : '/main';
+      navigate(destination, { replace: true });
     } catch (failure) {
       if (mounted.current) setError(failure.message);
     } finally {

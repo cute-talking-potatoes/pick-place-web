@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { Link, useLocation, MemoryRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from '../context/AuthContext';
 import { RequireAuth } from '../components/RequireAuth';
 import { resetCsrf } from '../api/client';
@@ -45,6 +45,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+function SpotsPageProbe() {
+  const { search } = useLocation();
+  return <h1>{search === '?tab=recommended' ? '취향 추천 화면' : '전체 스팟 화면'}</h1>;
+}
+
 function app(path = '/main') {
   return render(<AuthProvider><MemoryRouter initialEntries={[path]}><Link to="/elsewhere">다른 화면으로</Link><Routes>
     <Route path="/elsewhere" element={<h1>다른 화면</h1>} />
@@ -53,6 +58,7 @@ function app(path = '/main') {
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/main" element={<h1>메인 화면</h1>} />
       <Route path="/profile" element={<h1>프로필 화면</h1>} />
+      <Route path="/spots" element={<SpotsPageProbe />} />
     </Route>
   </Routes></MemoryRouter></AuthProvider>);
 }
@@ -107,6 +113,17 @@ it('완료한 사용자가 프로필에서 취향을 다시 수정하면 프로�
   await user.click(screen.getByRole('button', { name: '다음' }));
   await user.click(screen.getByRole('button', { name: '완료' }));
   expect(await screen.findByRole('heading', { name: '프로필 화면' })).toBeInTheDocument();
+});
+
+it('스팟 추천에서 취향을 저장하면 추천 탭으로 돌아간다', async () => {
+  currentUser = { ...currentUser, onboardingCompleted: true };
+  const user = userEvent.setup();
+  app('/onboarding?from=spots');
+  expect(await screen.findByRole('heading', { name: '어떤 배경을 좋아하시나요?' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '완료' }));
+  expect(await screen.findByRole('heading', { name: '취향 추천 화면' })).toBeInTheDocument();
 });
 
 it('저장 중에는 취향 선택을 변경할 수 없다', async () => {

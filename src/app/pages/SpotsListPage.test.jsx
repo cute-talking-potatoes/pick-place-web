@@ -104,7 +104,7 @@ it('취향 추천은 실제 일치 태그만 보여주고 미설정 상태를 �
   getPlaceRecommendations.mockResolvedValueOnce({ items: [], reason: 'NO_PREFERENCES' });
   await user.click(screen.getByRole('tab', { name: '전체 스팟' }));
   await user.click(screen.getByRole('tab', { name: '취향 추천' }));
-  expect(await screen.findByRole('link', { name: '취향 설정하기' })).toHaveAttribute('href', '/onboarding?from=profile');
+  expect(await screen.findByRole('link', { name: '취향 설정하기' })).toHaveAttribute('href', '/onboarding?from=spots');
 });
 
 it('저장된 URL의 페이지가 범위를 벗어나면 검색 조건을 유지한 채 마지막 페이지로 돌아간다', async () => {
