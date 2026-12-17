@@ -7,7 +7,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { categories, photoStyles, timePreferences } from '../data/mockData';
-import { getPlaceList, getPlaceRecommendations } from '../api/placeList';
+import { getPlaceList, getPlaceRecommendations, PLACE_LIST_PAGE_SIZE } from '../api/placeList';
 
 const sorts = [
   { value: 'NEWEST', label: '최신순' },
@@ -15,9 +15,12 @@ const sorts = [
   { value: 'NAME', label: '이름순' },
 ];
 
+// The API rejects offsets at or above the maximum signed 32-bit integer.
+const MAX_PLACE_LIST_PAGE = Math.floor((2_147_483_647 - 1) / PLACE_LIST_PAGE_SIZE);
+
 function readablePage(value) {
   const page = Number(value);
-  return Number.isSafeInteger(page) && page >= 0 ? page : 0;
+  return Number.isSafeInteger(page) && page >= 0 && page <= MAX_PLACE_LIST_PAGE ? page : 0;
 }
 
 const tagGroups = [

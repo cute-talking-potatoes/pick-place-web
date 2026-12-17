@@ -5,7 +5,9 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { SpotsListPage } from './SpotsListPage';
 import { getPlaceList, getPlaceRecommendations } from '../api/placeList';
 
-vi.mock('../api/placeList', () => ({ getPlaceList: vi.fn(), getPlaceRecommendations: vi.fn() }));
+vi.mock('../api/placeList', async (importOriginal) => ({
+  ...await importOriginal(), getPlaceList: vi.fn(), getPlaceRecommendations: vi.fn(),
+}));
 
 const place = {
   plSrl: 7,
@@ -115,4 +117,16 @@ it('저장된 URL의 페이지가 범위를 벗어나면 검색 조건을 유지
   expect(getPlaceList).toHaveBeenLastCalledWith({
     keyword: '공원', region: '', sort: 'NAME', page: 0, ...emptyFilters,
   });
+});
+
+it.each([
+  ['107374182', 107374182],
+  ['107374183', 0],
+  ['2147483648', 0],
+])('스팟 URL 페이지 %s를 API가 허용하는 범위로 처리한다', async (input, page) => {
+  renderList(`/spots?keyword=공원&sort=NAME&page=${input}`);
+  await waitFor(() => expect(getPlaceList).toHaveBeenNthCalledWith(1, {
+    keyword: '공원', region: '', sort: 'NAME', page, ...emptyFilters,
+  }));
+  expect(await screen.findByRole('heading', { name: '한강 공원' })).toBeInTheDocument();
 });

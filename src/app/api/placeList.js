@@ -1,6 +1,8 @@
 import { apiRequest } from './client';
 
-export function getPlaceList({ keyword = '', region = '', sort = 'NEWEST', page = 0, size = 20,
+export const PLACE_LIST_PAGE_SIZE = 20;
+
+export function getPlaceList({ keyword = '', region = '', sort = 'NEWEST', page = 0, size = PLACE_LIST_PAGE_SIZE,
   backgrounds = [], timeSlots = [], styles = [] } = {}) {
   const params = new URLSearchParams({ sort, page: String(page), size: String(size) });
   if (keyword) params.set('keyword', keyword);
