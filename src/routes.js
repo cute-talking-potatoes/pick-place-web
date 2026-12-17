@@ -1,5 +1,6 @@
+import { createElement } from "react";
 import { RequireAuth } from "./app/components/RequireAuth";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import { LoginPage } from "./app/pages/LoginPage";
 import { OnboardingPage } from "./app/pages/OnboardingPage";
 import { MainMapPage } from "./app/pages/MainMapPage";
@@ -38,6 +39,8 @@ export const router = createBrowserRouter([
   { path: "/onboarding", Component: OnboardingPage },
   { path: "/main", Component: MainMapPage },
   { path: "/spots", Component: SpotsListPage },
+  { path: "/visited", element: createElement(Navigate, { to: "/spots?tab=visited", replace: true }) },
+  { path: "/bookmarks", element: createElement(Navigate, { to: "/spots?tab=bookmarks", replace: true }) },
   { path: "/spot/:id", Component: SpotDetailPage },
   { path: "/community", Component: CommunityPage },
   { path: "/community/notices", Component: CommunityNoticesPage },
