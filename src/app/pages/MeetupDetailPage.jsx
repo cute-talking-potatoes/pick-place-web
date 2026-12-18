@@ -85,14 +85,10 @@ function MeetupDetailPage() {
                   <AvatarFallback>{meetup.hostName[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                  <Link
-    to={`/spot/${meetup.spotId}`}
-    className="hover:underline flex items-center gap-1"
-    style={{ color: PP_COLORS.sage }}
-  >
+                  <span className="flex items-center gap-1" style={{ color: PP_COLORS.sage }}>
                     <MapPin className="w-4 h-4" />
                     📍 {meetup.spotName}
-                  </Link>
+                  </span>
                   <div className="text-sm text-gray-600">모임장: {meetup.hostName}</div>
                 </div>
               </div>
