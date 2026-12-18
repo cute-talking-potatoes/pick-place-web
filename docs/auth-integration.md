@@ -5,8 +5,8 @@
 `npm ci` 후 `.env.example`을 `.env.local`로 복사하고 `npm run dev`를 실행한다.
 
 - `VITE_API_PROXY_TARGET`: API 주소, 기본 `http://localhost:8080`. 개발 서버가 `/api` 요청을 프록시한다.
-- `VITE_AUTH_CONTRACT=legacy`: 현재 API main의 `/api/auth/signup`, `user_id`, `password_confirm` 계약.
-- API #18 배포 후 `VITE_AUTH_CONTRACT=camelCase`로 설정하면 `/api/auth/sign-up`, `userId`, `passwordConfirm`을 사용한다. 자동 재시도로 두 회원가입 경로를 호출하지 않는다.
+- 기본값 또는 `VITE_AUTH_CONTRACT=camelCase`: 현재 API main의 `/api/auth/sign-up`, `userId`, `passwordConfirm` 계약.
+- 이전 서버와 연결할 때만 `VITE_AUTH_CONTRACT=legacy`를 지정하면 `/api/auth/signup`, `user_id`, `password_confirm`을 사용한다. 두 경로를 자동으로 재시도하지 않는다.
 - 운영 환경은 웹과 같은 출처의 `/api` 역방향 프록시가 필요하다. Vite 개발 프록시는 production build에 포함되지 않는다.
 
 ## 동작
@@ -22,7 +22,7 @@
 
 ## 범위
 
-이 PR은 기존 web #2의 인증 연결을 담당한다. 온보딩 페이지의 실제 취향 저장과 프로필 데이터 연결은 web #3의 후속 작업이다. 현재 온보딩 UI는 기존 목업 동작을 유지하므로 완료 버튼만으로 서버의 완료 상태가 바뀌지 않는다. API PR #22 병합 후 #3에서 연결한다.
+인증 연결은 web #2에서, 온보딩의 취향 저장과 프로필 데이터 연결은 web #3에서 구현했다. 이 문서는 현재 API main과 연결할 때의 인증 설정을 설명한다.
 
 소셜 로그인과 비밀번호 찾기는 준비 중 안내를 표시한다. 지원 API가 없는 버튼으로 로그인 성공을 흉내 내지 않는다.
 

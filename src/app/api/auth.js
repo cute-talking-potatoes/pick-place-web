@@ -1,7 +1,7 @@
 import { apiRequest, resetCsrf } from './client';
 
-// #18 병합 전 main은 signup/snake_case 계약을 사용한다. 전환은 환경 설정으로 명시한다.
-const modernContract = import.meta.env.VITE_AUTH_CONTRACT === 'camelCase';
+// 현재 API main은 camelCase 계약을 사용한다. 이전 서버와 연결할 때만 legacy를 지정한다.
+const modernContract = import.meta.env.VITE_AUTH_CONTRACT !== 'legacy';
 export function normalizeUser(data) {
   return { ...data, userId: data.userId ?? data.user_id };
 }
