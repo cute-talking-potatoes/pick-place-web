@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Camera, MapPin } from 'lucide-react';
 import { getPlaceDetail, getPlaceReviews } from '../api/placeDetail';
 import { TopNav } from '../components/TopNav';
@@ -54,6 +54,8 @@ function PlaceReviews({ placeId }) {
 }
 
 function SpotDetailPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const [reloadKey, setReloadKey] = useState(0);
   const validId = /^[1-9]\d*$/.test(id ?? '');
@@ -87,8 +89,16 @@ function SpotDetailPage() {
     : [];
   const address = [place?.plAddr1, place?.plAddr2].filter(Boolean).join(' ');
 
+  const goBack = () => {
+    if (location.state?.fromSpotList === true) {
+      navigate(-1);
+    } else {
+      navigate('/spots', { replace: true });
+    }
+  };
+
   return <div className="min-h-screen bg-gray-50 pb-8">
-    <TopNav title="스팟 상세" showBack />
+    <TopNav title="스팟 상세" showBack onBack={goBack} />
     <main className="pt-14">
       {status === 'loading' && <div role="status" className="mx-auto max-w-5xl px-4 py-20 text-center text-gray-600">장소 정보를 불러오는 중입니다.</div>}
 
