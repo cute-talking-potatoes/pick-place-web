@@ -197,7 +197,7 @@ function ProfilePage() {
       >
                         친구 추가
                       </Button>}
-                    <Link to={`/chat/${id}`} className="w-full">
+                    <Link to={`/chat/direct/${id}`} className="w-full">
                       <Button
         size="sm"
         className="w-full"

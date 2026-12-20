@@ -1,12 +1,9 @@
-import { useState } from "react";
 import { useParams, Link } from "react-router";
 import { TopNav } from "../components/TopNav";
 import { BottomNav } from "../components/BottomNav";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
 import { Avatar, AvatarFallback } from "../components/ui/avatar";
 import { Badge } from "../components/ui/badge";
-import { Send, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { PP_COLORS } from "../utils/ppStyles";
 import { mockChatRooms, mockMessages } from "../data/mockData";
 const directChatNameById = {
@@ -19,24 +16,25 @@ const directChatNameById = {
   "10": "조인화"
 };
 function ChatPage() {
-  const { id } = useParams();
-  const [message, setMessage] = useState("");
-  if (id) {
-    const room = mockChatRooms.find((r) => r.id === id);
-    const chatTitle = room?.name || `${directChatNameById[id] || "사용자"}님과의 대화`;
+  const { id, userId } = useParams();
+  if (id || userId) {
+    const recipient = userId && Object.hasOwn(directChatNameById, userId)
+      ? directChatNameById[userId]
+      : null;
+    const room = userId ? null : mockChatRooms.find((candidate) => candidate.id === id);
+    const chatTitle = recipient ? `${recipient}님과의 대화` : room?.name ?? "채팅을 찾을 수 없어요";
+    const messages = room ? mockMessages.filter((msg) => msg.roomId === room.id) : [];
     return <div className="h-screen flex flex-col bg-gray-50">
         {
       /* Header */
     }
         <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
-          <Link to="/chat">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
+          <Link to="/chat" aria-label="채팅 목록으로 돌아가기" className="inline-flex h-9 w-9 items-center justify-center rounded-md">
+            <ArrowLeft className="w-5 h-5" />
           </Link>
           <div className="flex-1">
             <h2 className="font-semibold">{chatTitle}</h2>
-            <p className="text-xs text-gray-500">{room ? "3명 참여 중" : "1:1 메시지"}</p>
+            {recipient && <p className="text-xs text-gray-500">1:1 메시지</p>}
           </div>
         </div>
 
@@ -44,7 +42,10 @@ function ChatPage() {
       /* Messages */
     }
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {mockMessages.map((msg) => {
+          {!room && !recipient && <p>채팅 목록에서 대화방을 선택해 주세요.</p>}
+          {recipient && <p>아직 1:1 채팅을 시작할 수 없어요.</p>}
+          {room && messages.length === 0 && <p>표시할 메시지가 없어요.</p>}
+          {messages.map((msg) => {
       const isMe = msg.senderId === "me";
       return <div
         key={msg.id}
@@ -61,7 +62,7 @@ function ChatPage() {
         className={`rounded-2xl px-4 py-3 ${isMe ? "text-white" : "bg-white text-gray-900"}`}
         style={isMe ? { backgroundColor: PP_COLORS.sage } : {}}
       >
-                    <p>{msg.message}</p>
+                    <p>{msg.content}</p>
                   </div>
                   <span className="text-xs text-gray-500 mt-1">
                     {msg.timestamp}
@@ -71,31 +72,9 @@ function ChatPage() {
     })}
         </div>
 
-        {
-      /* Input */
-    }
-        <div className="bg-white border-t border-gray-200 p-4">
-          <div className="flex gap-2">
-            <Input
-      value={message}
-      onChange={(e) => setMessage(e.target.value)}
-      placeholder="💬 메시지를 입력하세요..."
-      className="flex-1"
-      onKeyPress={(e) => {
-        if (e.key === "Enter" && message.trim()) {
-          setMessage("");
-        }
-      }}
-    />
-            <Button
-      size="icon"
-      style={{ backgroundColor: PP_COLORS.sage, color: "white" }}
-      onClick={() => setMessage("")}
-    >
-              <Send className="w-5 h-5" />
-            </Button>
-          </div>
-        </div>
+        {room && <p className="border-t border-gray-200 bg-white p-4 text-center text-sm text-gray-600">
+          아직 메시지를 보낼 수 없어요.
+        </p>}
       </div>;
   }
   return <div className="min-h-screen bg-gray-50 pb-20 lg:pb-4">
