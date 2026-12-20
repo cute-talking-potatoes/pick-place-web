@@ -52,6 +52,7 @@ export const router = createBrowserRouter([
   { path: "/profile/:id", Component: ProfilePage },
   { path: "/chat", Component: ChatPage },
   { path: "/chat/:id", Component: ChatPage },
+  { path: "/chat/direct/:userId", Component: ChatPage },
   { path: "/upload", Component: UploadPage },
   { path: "/settings", Component: SettingsPage },
   { path: "/settings/password", Component: ChangePasswordPage },

@@ -208,6 +208,7 @@ const mockChatRooms = [
 const mockMessages = [
   {
     id: "1",
+    roomId: "1",
     senderId: "2",
     senderName: "\uC774\uC0AC\uC9C4",
     senderAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop",
@@ -217,6 +218,7 @@ const mockMessages = [
   },
   {
     id: "2",
+    roomId: "1",
     senderId: "1",
     senderName: "\uAE40\uD3EC\uD1A0",
     senderAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop",
