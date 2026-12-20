@@ -107,6 +107,21 @@ it('취향 추천은 실제 일치 태그만 보여주고 미설정 상태를 �
   expect(await screen.findByRole('link', { name: '취향 설정하기' })).toHaveAttribute('href', '/onboarding?from=spots');
 });
 
+it('다른 추천 응답 형식이 오면 빈 화면 대신 재시도를 안내한다', async () => {
+  const user = userEvent.setup();
+  getPlaceRecommendations
+    .mockResolvedValueOnce({ appliedSort: 'LATEST', places: [place] })
+    .mockResolvedValueOnce({ items: [{ ...place, matchCount: 1 }], reason: null });
+
+  renderList('/spots?tab=recommended');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('추천 장소를 불러오지 못했어요.');
+  expect(screen.queryByRole('heading', { name: '한강 공원' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('heading', { name: '한강 공원' })).toBeInTheDocument();
+  expect(getPlaceRecommendations).toHaveBeenCalledTimes(2);
+});
+
 it('저장된 URL의 페이지가 범위를 벗어나면 검색 조건을 유지한 채 마지막 페이지로 돌아간다', async () => {
   getPlaceList.mockResolvedValueOnce({
     items: [], page: 5, size: 20, totalElements: 1, totalPages: 1, hasNext: false,

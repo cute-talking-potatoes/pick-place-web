@@ -31,7 +31,7 @@ const tagGroups = [
 
 function PlaceCard({ place, recommended = false }) {
   const tags = recommended ? place.matchingTags : place.tags;
-  return <Link to={`/spot/${place.plSrl}`}
+  return <Link to={`/spot/${place.plSrl}`} state={{ fromSpotList: true }}
     className="block bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow focus-visible:outline-2 focus-visible:outline-[#6F8C67]">
     <div className="h-48 bg-[#EEF5E8]">
       {place.coverImageUrl ? <img src={place.coverImageUrl} alt="" className="w-full h-full object-cover" />
@@ -100,7 +100,11 @@ export function SpotsListPage() {
     if (tab !== 'recommended') return;
     let active = true;
     getPlaceRecommendations().then((data) => {
-      if (active) setRecommendation({ key: recommendationKey, result: data, error: '' });
+      if (!active) return;
+      if (!Array.isArray(data?.items)) {
+        throw new Error('추천 장소를 불러오지 못했어요.');
+      }
+      setRecommendation({ key: recommendationKey, result: data, error: '' });
     }).catch((failure) => {
       if (active) setRecommendation({ key: recommendationKey, result: null, error: failure.message });
     });

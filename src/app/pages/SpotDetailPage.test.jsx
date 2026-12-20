@@ -3,7 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { SpotDetailPage } from './SpotDetailPage';
+import { SpotsListPage } from './SpotsListPage';
+import { getPlaceList } from '../api/placeList';
 import { getPlaceDetail, getPlaceReviews } from '../api/placeDetail';
+
+vi.mock('../api/placeList', async (importOriginal) => ({
+  ...await importOriginal(), getPlaceList: vi.fn(),
+}));
 
 vi.mock('../api/placeDetail', () => ({ getPlaceDetail: vi.fn(), getPlaceReviews: vi.fn() }));
 
@@ -83,4 +89,30 @@ it('리뷰가 줄어 현재 페이지가 없어지면 남아 있는 마지막 �
   await user.click(await screen.findByRole('button', { name: '다음' }));
   expect(await screen.findByText('남아 있는 리뷰')).toBeInTheDocument();
   expect(getPlaceReviews.mock.calls).toEqual([['7', 0], ['7', 1], ['7', 0]]);
+});
+
+
+it('상세 주소로 바로 들어와도 상단 뒤로가기로 스팟 목록을 열 수 있다', async () => {
+  const user = userEvent.setup();
+  renderDetail();
+  await screen.findByRole('heading', { name: '한강 공원' });
+  await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+  expect(await screen.findByRole('heading', { name: '스팟 목록' })).toBeInTheDocument();
+});
+
+it('검색 목록에서 상세로 들어갔다 돌아오면 검색 조건이 유지된다', async () => {
+  const user = userEvent.setup();
+  getPlaceList.mockResolvedValue({ items: [detail], page: 0, totalElements: 1, totalPages: 1 });
+  render(<MemoryRouter initialEntries={['/spots?keyword=공원&sort=NAME']}><Routes>
+    <Route path="/spots" element={<SpotsListPage />} />
+    <Route path="/spot/:id" element={<SpotDetailPage />} />
+  </Routes></MemoryRouter>);
+
+  await user.click(await screen.findByRole('link', { name: /한강 공원/ }));
+  expect(await screen.findByRole('heading', { name: '스팟 상세' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+  expect(await screen.findByRole('textbox', { name: '스팟 이름 또는 설명' })).toHaveValue('공원');
+  await waitFor(() => expect(getPlaceList).toHaveBeenLastCalledWith(
+    expect.objectContaining({ keyword: '공원', sort: 'NAME' }),
+  ));
 });

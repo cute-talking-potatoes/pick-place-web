@@ -28,6 +28,7 @@ const desktopNavItems = [
 function TopNav({
   title,
   showBack = false,
+  onBack,
   showSearch = false,
   showNotification = false
 }) {
@@ -39,7 +40,8 @@ function TopNav({
                     {showBack && <Button
     variant="ghost"
     size="icon"
-    onClick={() => navigate(-1)}
+    onClick={onBack ?? (() => navigate(-1))}
+    aria-label="뒤로 가기"
     className="mr-2"
   >
                             <ArrowLeft className="w-5 h-5" />
